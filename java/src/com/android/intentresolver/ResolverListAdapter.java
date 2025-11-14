@@ -877,6 +877,12 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
         mIsTabLoaded = true;
     }
 
+    @Override
+    @NonNull
+    public ResolverAppTargetLoader getAppTargetLoader() {
+        return this;
+    }
+
     /**
      * Find the first element in a list of {@code ResolvedComponentInfo} objects whose
      * {@code ResolveInfo} specifies a {@code targetUserId} other than the current user.

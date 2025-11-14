@@ -877,4 +877,8 @@ public class ChooserListAdapter extends ResolverListAdapter implements ChooserLi
             notifyDataSetChanged();
         }
     }
+
+    public ChooserAppTargetLoader getAppTargetLoader() {
+        return this;
+    }
 }
