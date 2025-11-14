@@ -82,6 +82,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     private final Executor mBgExecutor;
     private final Executor mCallbackExecutor;
     private final AtomicBoolean mDestroyed = new AtomicBoolean();
+    private final ResolverAppTargetLoader mAppTargetLoader = new AppTargetLoader();
 
     private ResolveInfo mLastChosen;
     private DisplayResolveInfo mOtherProfile;
@@ -250,87 +251,6 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     @Override
     public List<ResolvedComponentInfo> getUnfilteredResolveList() {
         return mUnfilteredResolveList;
-    }
-
-    /**
-     * Rebuild the list of resolvers. When rebuilding is complete, queue the {@code onPostListReady}
-     * callback on the callback executor with {@code rebuildCompleted} true.
-     *
-     * In some cases some parts will need some asynchronous work to complete. Then this will first
-     * immediately queue {@code onPostListReady} (on the callback executor) with
-     * {@code rebuildCompleted} false; only when the asynchronous work completes will this then go
-     * on to queue another {@code onPostListReady} callback with {@code rebuildCompleted} true.
-     *
-     * The {@code doPostProcessing} parameter is used to specify whether to update the UI and
-     * load additional targets (e.g. direct share) after the list has been rebuilt. We may choose
-     * to skip that step if we're only loading the inactive profile's resolved apps to know the
-     * number of targets.
-     *
-     * @return Whether the list building was completed synchronously. If not, we'll queue the
-     * {@code onPostListReady} callback first with {@code rebuildCompleted} false, and then again
-     * with {@code rebuildCompleted} true at the end of some newly-launched asynchronous work.
-     * Otherwise the callback is only queued once, with {@code rebuildCompleted} true.
-     */
-    @Override
-    public boolean rebuildList(boolean doPostProcessing) {
-        Trace.beginSection("ResolverListAdapter#rebuildList");
-        mDisplayList.clear();
-        mIsTabLoaded = false;
-        mLastChosenPosition = -1;
-
-        List<ResolvedComponentInfo> currentResolveList = getInitialRebuiltResolveList();
-
-        /* TODO: this seems like unnecessary extra complexity; why do we need to do this "primary"
-         * (i.e. "eligibility") filtering before evaluating the "other profile" special-treatment,
-         * but the "secondary" (i.e. "priority") filtering after? Are there in fact cases where the
-         * eligibility conditions will filter out a result that would've otherwise gotten the "other
-         * profile" treatment? Or, are there cases where the priority conditions *would* filter out
-         * a result, but we *want* that result to get the "other profile" treatment, so we only
-         * filter *after* evaluating the special-treatment conditions? If the answer to either is
-         * "no," then the filtering steps can be consolidated. (And that also makes the "unfiltered
-         * list" bookkeeping a little cleaner.)
-         */
-        mUnfilteredResolveList = performPrimaryResolveListFiltering(currentResolveList);
-
-        // So far we only support a single other profile at a time.
-        // The first one we see gets special treatment.
-        ResolvedComponentInfo otherProfileInfo =
-                getFirstNonCurrentUserResolvedComponentInfo(currentResolveList);
-        updateOtherProfileTreatment(otherProfileInfo);
-        if (otherProfileInfo != null) {
-            currentResolveList.remove(otherProfileInfo);
-            /* TODO: the previous line removed the "other profile info" item from
-             * mUnfilteredResolveList *ONLY IF* that variable is an alias for the same List instance
-             * as currentResolveList (i.e., if no items were filtered out as the result of the
-             * earlier "primary" filtering). It seems wrong for our behavior to depend on that.
-             * Should we:
-             *  A. replicate the above removal to mUnfilteredResolveList (which is idempotent, so we
-             *     don't even have to check whether they're aliases); or
-             *  B. break the alias relationship by copying currentResolveList to a new
-             *  mUnfilteredResolveList instance if necessary before removing otherProfileInfo?
-             * In other words: do we *want* otherProfileInfo in the "unfiltered" results? Either
-             * way, we'll need one of the changes suggested above.
-             */
-        }
-
-        // If no results have yet been filtered, mUnfilteredResolveList is an alias for the same
-        // List instance as currentResolveList. Then we need to make a copy to store as the
-        // mUnfilteredResolveList if we go on to filter any more items. Otherwise we've already
-        // copied the original unfiltered items to a separate List instance and can now filter
-        // the remainder in-place without any further bookkeeping.
-        boolean needsCopyOfUnfiltered = (mUnfilteredResolveList == currentResolveList);
-        List<ResolvedComponentInfo> originalList = performSecondaryResolveListFiltering(
-                currentResolveList, needsCopyOfUnfiltered);
-        if (originalList != null) {
-            // Only need the originalList value if there was a modification (otherwise it's null
-            // and shouldn't overwrite mUnfilteredResolveList).
-            mUnfilteredResolveList = originalList;
-        }
-
-        boolean result =
-                finishRebuildingListWithFilteredResults(currentResolveList, doPostProcessing);
-        Trace.endSection();
-        return result;
     }
 
     /**
@@ -880,7 +800,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     @Override
     @NonNull
     public ResolverAppTargetLoader getAppTargetLoader() {
-        return this;
+        return mAppTargetLoader;
     }
 
     /**
@@ -1027,6 +947,89 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
                     displayIcon.setColorFilter(null);
                 }
             }
+        }
+    }
+
+    private class AppTargetLoader implements ResolverAppTargetLoader {
+        /**
+         * Rebuild the list of resolvers. When rebuilding is complete, queue the {@code
+         * onPostListReady} callback on the callback executor with {@code rebuildCompleted} true.
+         * <p>
+         * In some cases some parts will need some asynchronous work to complete. Then this will
+         * first immediately queue {@code onPostListReady} (on the callback executor) with
+         * {@code rebuildCompleted} false; only when the asynchronous work completes will this then
+         * go on to queue another {@code onPostListReady} callback with {@code rebuildCompleted}
+         * true. The {@code doPostProcessing} parameter is used to specify whether to update the UI
+         * and load additional targets (e.g. direct share) after the list has been rebuilt. We may
+         * choose to skip that step if we're only loading the inactive profile's resolved apps to
+         * know the number of targets.
+         * </p><p>
+         * @return Whether the list building was completed synchronously. If not, we'll queue the
+         * {@code onPostListReady} callback first with {@code rebuildCompleted} false, and then
+         * again with {@code rebuildCompleted} true at the end of some newly-launched asynchronous
+         * work. Otherwise, the callback is only queued once, with {@code rebuildCompleted} true.
+         * </p>
+         */
+        @Override
+        public boolean rebuildList(boolean doPostProcessing) {
+            Trace.beginSection("ResolverListAdapter#rebuildListInternal");
+            mDisplayList.clear();
+            mIsTabLoaded = false;
+            mLastChosenPosition = -1;
+
+            List<ResolvedComponentInfo> currentResolveList = getInitialRebuiltResolveList();
+
+            //TODO: this seems like unnecessary extra complexity; why do we need to do this
+            // "primary" (i.e. "eligibility") filtering before evaluating the "other profile"
+            // special-treatment, but the "secondary" (i.e. "priority") filtering after? Are there
+            // in fact cases where the eligibility conditions will filter out a result that would've
+            // otherwise gotten the "other profile" treatment? Or, are there cases where the
+            // priority conditions *would* filter out a result, but we *want* that result to get the
+            // "other profile" treatment, so we only filter *after* evaluating the special-treatment
+            // conditions? If the answer to either is "no," then the filtering steps can be
+            // consolidated. (And that also makes the "unfiltered list" bookkeeping a little
+            // cleaner.)
+            mUnfilteredResolveList = performPrimaryResolveListFiltering(currentResolveList);
+
+            // So far we only support a single other profile at a time.
+            // The first one we see gets special treatment.
+            ResolvedComponentInfo otherProfileInfo =
+                    getFirstNonCurrentUserResolvedComponentInfo(currentResolveList);
+            updateOtherProfileTreatment(otherProfileInfo);
+            if (otherProfileInfo != null) {
+                currentResolveList.remove(otherProfileInfo);
+                //TODO: the previous line removed the "other profile info" item from
+                // mUnfilteredResolveList *ONLY IF* that variable is an alias for the same List
+                // instance as currentResolveList (i.e., if no items were filtered out as the result
+                // of the earlier "primary" filtering). It seems wrong for our behavior to depend on
+                // that.
+                // Should we:
+                //  A. replicate the above removal to mUnfilteredResolveList (which is idempotent,
+                //  so we don't even have to check whether they're aliases); or
+                //  B. break the alias relationship by copying currentResolveList to a new
+                //  mUnfilteredResolveList instance if necessary before removing otherProfileInfo?
+                // In other words: do we *want* otherProfileInfo in the "unfiltered" results? Either
+                // way, we'll need one of the changes suggested above.
+            }
+
+            // If no results have yet been filtered, mUnfilteredResolveList is an alias for the same
+            // List instance as currentResolveList. Then we need to make a copy to store as the
+            // mUnfilteredResolveList if we go on to filter any more items. Otherwise we've already
+            // copied the original unfiltered items to a separate List instance and can now filter
+            // the remainder in-place without any further bookkeeping.
+            boolean needsCopyOfUnfiltered = (mUnfilteredResolveList == currentResolveList);
+            List<ResolvedComponentInfo> originalList = performSecondaryResolveListFiltering(
+                    currentResolveList, needsCopyOfUnfiltered);
+            if (originalList != null) {
+                // Only need the originalList value if there was a modification (otherwise it's null
+                // and shouldn't overwrite mUnfilteredResolveList).
+                mUnfilteredResolveList = originalList;
+            }
+
+            boolean result =
+                    finishRebuildingListWithFilteredResults(currentResolveList, doPostProcessing);
+            Trace.endSection();
+            return result;
         }
     }
 }

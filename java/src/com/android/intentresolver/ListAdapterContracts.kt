@@ -40,7 +40,7 @@ interface ResolverAppTargetLoader {
 }
 
 /** Transient interface to support refactoring of ResolverListAdapter. */
-interface ResolverListAdapterContract : ResolverAppTargetLoader {
+interface ResolverListAdapterContract {
     val filteredItem: DisplayResolveInfo?
     val filteredPosition: Int
     val otherProfile: DisplayResolveInfo?
@@ -102,7 +102,7 @@ interface ResolverListAdapterContract : ResolverAppTargetLoader {
 interface ChooserAppTargetLoader : ResolverAppTargetLoader
 
 /** Transient interface to support refactoring of ChooserListAdapter. */
-interface ChooserListAdapterContract : ResolverListAdapterContract, ChooserAppTargetLoader {
+interface ChooserListAdapterContract : ResolverListAdapterContract {
     fun areAppTargetsReady(): Boolean
 
     fun isInitialAppTargetLoad(): Boolean
