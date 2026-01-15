@@ -57,6 +57,8 @@ import com.android.internal.config.sysui.SystemUiDeviceConfigFlags;
 
 import com.google.common.collect.ImmutableList;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -64,6 +66,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class ChooserListAdapter extends ResolverListAdapter implements ChooserListAdapterContract {
@@ -226,7 +229,7 @@ public class ChooserListAdapter extends ResolverListAdapter implements ChooserLi
                 targetDataLoader,
                 bgExecutor,
                 mainExecutor);
-        setAppTargetPredicate(this::shouldAddResolveInfo);
+        mAppTargetLoader.setAppTargetPredicate(this::shouldAddResolveInfo);
         mMaxRankedTargets = maxRankedTargets;
         mReferrerFillInIntent = referrerFillInIntent;
 
@@ -844,7 +847,7 @@ public class ChooserListAdapter extends ResolverListAdapter implements ChooserLi
         if (target == null) {
             return CALLER_TARGET_SCORE_BOOST;
         }
-        float score = getScore(target);
+        float score = mAppTargetLoader.getScore(target);
         return isShortcutResult ? score * SHORTCUT_TARGET_SCORE_BOOST : score;
     }
 
@@ -890,6 +893,40 @@ public class ChooserListAdapter extends ResolverListAdapter implements ChooserLi
             boolean result = mResolverAppTargetLoader.rebuildList(doPostProcessing);
             notifyDataSetChanged();
             return result;
+        }
+
+        @Override
+        public float getScore(@NotNull DisplayResolveInfo target) {
+            return mResolverAppTargetLoader.getScore(target);
+        }
+
+        @Override
+        public void updateModel(@NotNull TargetInfo targetInfo) {
+            mResolverAppTargetLoader.updateModel(targetInfo);
+        }
+
+        @Override
+        public void updateChooserCounts(
+                @NotNull String packageName,
+                @NotNull String action,
+                @NotNull UserHandle userHandle) {
+            mResolverAppTargetLoader.updateChooserCounts(packageName, action, userHandle);
+        }
+
+        @Override
+        public void destroy() {
+            mResolverAppTargetLoader.destroy();
+        }
+
+        @Override
+        @NotNull
+        public ResolverListController getListController() {
+            return mResolverAppTargetLoader.getListController();
+        }
+
+        @Override
+        public void setAppTargetPredicate(@NotNull Predicate<DisplayResolveInfo> predicate) {
+            mResolverAppTargetLoader.setAppTargetPredicate(predicate);
         }
     }
 }
