@@ -226,7 +226,6 @@ class ResolverListAdapterTest {
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
-        // we don't reset placeholder count
         assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isFalse()
         assertThat(testSubject.filteredItem).isNull()
@@ -307,8 +306,7 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
-        assertThat(testSubject.placeholderCount).isEqualTo(placeholderCount)
+        assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isEqualTo(hasLastChosen)
         if (hasLastChosen) {
             assertThat(testSubject.count).isEqualTo(resolvedTargets.size - 1)
@@ -372,8 +370,7 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
-        assertThat(testSubject.placeholderCount).isEqualTo(placeholderCount)
+        assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isTrue()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
         assertThat(testSubject.filteredItem).isNull()
@@ -524,7 +521,6 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
         assertThat(testSubject.count).isEqualTo(1)
         assertThat(testSubject.getItem(0)?.resolveInfo)
             .isEqualTo(resolvedTargets[0].getResolveInfoAt(0))
@@ -624,7 +620,6 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
         assertThat(testSubject.count).isEqualTo(1)
         assertThat(testSubject.getItem(0)?.resolveInfo)
             .isEqualTo(resolvedTargets[0].getResolveInfoAt(0))
@@ -683,8 +678,7 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
-        assertThat(testSubject.placeholderCount).isEqualTo(placeholderCount)
+        assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isFalse()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size + initialIntents.size)
         assertThat(testSubject.getItem(0)?.targetIntent?.component)
@@ -749,8 +743,7 @@ class ResolverListAdapterTest {
 
         backgroundExecutor.runUntilIdle()
 
-        // we don't reset placeholder count (legacy logic, likely an oversight?)
-        assertThat(testSubject.placeholderCount).isEqualTo(placeholderCount)
+        assertThat(testSubject.placeholderCount).isEqualTo(0)
         assertThat(testSubject.hasFilteredItem()).isFalse()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
         assertThat(testSubject.getItem(0)?.targetIntent?.component)

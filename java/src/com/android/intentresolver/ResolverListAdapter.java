@@ -85,7 +85,9 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     private int mPlaceholderCount;
 
     // This one is the list that the Adapter will actually present.
-    private final List<DisplayResolveInfo> mDisplayList;
+    @NonNull
+    private final List<DisplayResolveInfo> mDisplayList = new ArrayList<>();
+    @Nullable
     private List<ResolvedComponentInfo> mUnfilteredResolveList;
 
     private int mLastChosenPosition = -1;
@@ -151,7 +153,6 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
         mIntents = payloadIntents;
         mInflater = LayoutInflater.from(context);
         mTargetDataLoader = targetDataLoader;
-        mDisplayList = new ArrayList<>();
         mFilterLastUsed = filterLastUsed;
         mUserHandle = userHandle;
         mTargetIntent = targetIntent;
@@ -211,6 +212,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     }
 
     @Override
+    @Nullable
     public List<ResolvedComponentInfo> getUnfilteredResolveList() {
         return mUnfilteredResolveList;
     }
@@ -273,8 +275,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
 
     @Override
     public int getCount() {
-        int totalSize = mDisplayList == null || mDisplayList.isEmpty() ? mPlaceholderCount :
-                mDisplayList.size();
+        int totalSize = mDisplayList.isEmpty() ? mPlaceholderCount : mDisplayList.size();
         if (mFilterLastUsed && mLastChosenPosition >= 0) {
             totalSize--;
         }
@@ -465,6 +466,38 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
         return mAppTargetLoader;
     }
 
+    /** Invoked while the app targets are being loaded. */
+    @MainThread
+    private void onTargetsLoading() {
+        mDisplayList.clear();
+        mIsTabLoaded = false;
+        mLastChosenPosition = -1;
+        setPlaceholderCount(0);
+        mUnfilteredResolveList = null;
+        notifyDataSetChanged();
+    }
+
+    /** Invoked when the set of targets has been resolved but has not yet been processed. */
+    @MainThread
+    private void onTargetsResolved(int targetCount, boolean doPostProcessing) {
+        int placeholderCount = targetCount;
+        if (mResolverListCommunicator.useLayoutWithDefault()) {
+            --placeholderCount;
+        }
+        setPlaceholderCount(placeholderCount);
+        // Send an "incomplete" list-ready while the async task is running.
+        postListReadyRunnable(doPostProcessing, /* rebuildCompleted */ false);
+        notifyDataSetChanged();
+    }
+
+    /** Invoked once the set of targets has been processed. */
+    @MainThread
+    private void onTargetsReady(boolean doPostProcessing) {
+        setPlaceholderCount(0);
+        onSortedListProcessed(doPostProcessing);
+        onComponentsSorted(doPostProcessing);
+    }
+
     /**
      * Necessary methods to communicate between {@link ResolverListAdapter}
      * and {@link ResolverActivity}.
@@ -644,8 +677,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
          */
         @Override
         public void updateChooserCounts(String packageName, String action, UserHandle userHandle) {
-            mResolverListController.updateChooserCounts(
-                    packageName, userHandle, action);
+            mResolverListController.updateChooserCounts(packageName, userHandle, action);
         }
 
         @Override
@@ -675,9 +707,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
         @Override
         public boolean rebuildList(boolean doPostProcessing) {
             Trace.beginSection("ResolverListAdapter#rebuildListInternal");
-            mDisplayList.clear();
-            mIsTabLoaded = false;
-            mLastChosenPosition = -1;
+            onTargetsLoading();
 
             List<ResolvedComponentInfo> currentResolveList = getInitialRebuiltResolveList();
 
@@ -918,20 +948,13 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
                 boolean doPostProcessing) {
             if (filteredResolveList == null || filteredResolveList.size() < 2) {
                 // No asynchronous work to do.
-                setPlaceholderCount(0);
                 processSortedList(filteredResolveList);
-                onSortedListProcessed(doPostProcessing);
+                onTargetsReady(doPostProcessing);
                 return true;
             }
 
-            int placeholderCount = filteredResolveList.size();
-            if (mResolverListCommunicator.useLayoutWithDefault()) {
-                --placeholderCount;
-            }
-            setPlaceholderCount(placeholderCount);
+            onTargetsResolved(filteredResolveList.size(), doPostProcessing);
 
-            // Send an "incomplete" list-ready while the async task is running.
-            postListReadyRunnable(doPostProcessing, /* rebuildCompleted */ false);
             mBgExecutor.execute(() -> {
                 if (mIsDestroyed.get()) {
                     return;
@@ -950,8 +973,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
                     final List<ResolvedComponentInfo> result = sortedComponents;
                     mCallbackExecutor.execute(() -> {
                         processSortedList(result);
-                        onSortedListProcessed(doPostProcessing);
-                        onComponentsSorted(doPostProcessing);
+                        onTargetsReady(doPostProcessing);
                     });
                 }
             });
