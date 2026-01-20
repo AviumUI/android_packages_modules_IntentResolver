@@ -60,6 +60,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 
 public class ResolverListAdapter extends BaseAdapter implements ResolverListAdapterContract {
@@ -80,6 +81,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     private final AtomicBoolean mDestroyed = new AtomicBoolean();
     private final ResolverAppTargetLoader mAppTargetLoader;
 
+    @Nullable
     private ResolveInfo mLastChosen;
     private DisplayResolveInfo mOtherProfile;
     private int mPlaceholderCount;
@@ -149,6 +151,43 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
                 initialIntentsUserSpace,
                 bgExecutor,
                 callbackExecutor);
+        mAppTargetLoader.setCallback(new ResolverAppTargetLoaderCallback() {
+            @Override
+            public void onTargetsLoading() {
+                ResolverListAdapter.this.onTargetsLoading();
+            }
+
+            @Override
+            public void onTargetsResolved(
+                    int targetCount,
+                    @Nullable List<ResolvedComponentInfo> unfilteredResolveList,
+                    @Nullable ResolveInfo lastChosen,
+                    @Nullable DisplayResolveInfo otherProfile,
+                    boolean doPostProcessing) {
+                ResolverListAdapter.this.onTargetsResolved(
+                        targetCount,
+                        unfilteredResolveList,
+                        lastChosen,
+                        otherProfile,
+                        doPostProcessing);
+            }
+
+            @Override
+            public void onTargetsReady(
+                    @NonNull List<DisplayResolveInfo> displayList,
+                    @Nullable List<ResolvedComponentInfo> unfilteredResolveList,
+                    @Nullable ResolveInfo lastChosen,
+                    @Nullable DisplayResolveInfo otherProfile,
+                    int lastChosenPosition, boolean doPostProcessing) {
+                ResolverListAdapter.this.onTargetsReady(
+                        displayList,
+                        unfilteredResolveList,
+                        lastChosen,
+                        otherProfile,
+                        lastChosenPosition,
+                        doPostProcessing);
+            }
+        });
         mContext = context;
         mIntents = payloadIntents;
         mInflater = LayoutInflater.from(context);
@@ -194,6 +233,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     }
 
     @Override
+    @Nullable
     public DisplayResolveInfo getOtherProfile() {
         return mOtherProfile;
     }
@@ -220,12 +260,6 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     @MainThread
     protected void onComponentsSorted(boolean doPostProcessing) {
         notifyDataSetChanged();
-    }
-
-    private void onSortedListProcessed(boolean doPostProcessing) {
-        mResolverListCommunicator.sendVoiceChoicesIfNeeded();
-        postListReadyRunnable(doPostProcessing, /* rebuildCompleted */ true);
-        mIsTabLoaded = true;
     }
 
     /**
@@ -479,12 +513,21 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
 
     /** Invoked when the set of targets has been resolved but has not yet been processed. */
     @MainThread
-    private void onTargetsResolved(int targetCount, boolean doPostProcessing) {
+    private void onTargetsResolved(
+            int targetCount,
+            @Nullable List<ResolvedComponentInfo> unfilteredResolveList,
+            @Nullable ResolveInfo lastChosen,
+            @Nullable DisplayResolveInfo otherProfile,
+            boolean doPostProcessing) {
         int placeholderCount = targetCount;
         if (mResolverListCommunicator.useLayoutWithDefault()) {
             --placeholderCount;
         }
         setPlaceholderCount(placeholderCount);
+        mUnfilteredResolveList = unfilteredResolveList;
+        mLastChosen = lastChosen;
+        mOtherProfile = otherProfile;
+
         // Send an "incomplete" list-ready while the async task is running.
         postListReadyRunnable(doPostProcessing, /* rebuildCompleted */ false);
         notifyDataSetChanged();
@@ -492,9 +535,24 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
 
     /** Invoked once the set of targets has been processed. */
     @MainThread
-    private void onTargetsReady(boolean doPostProcessing) {
+    private void onTargetsReady(
+            @NonNull List<DisplayResolveInfo> displayList,
+            @Nullable List<ResolvedComponentInfo> unfilteredResolveList,
+            @Nullable ResolveInfo lastChosen,
+            @Nullable DisplayResolveInfo otherProfile,
+            int lastChosenPosition,
+            boolean doPostProcessing) {
         setPlaceholderCount(0);
-        onSortedListProcessed(doPostProcessing);
+        mDisplayList.clear();
+        mDisplayList.addAll(displayList);
+        mUnfilteredResolveList = unfilteredResolveList;
+        mLastChosen = lastChosen;
+        mOtherProfile = otherProfile;
+        mLastChosenPosition = lastChosenPosition;
+
+        mResolverListCommunicator.sendVoiceChoicesIfNeeded();
+        postListReadyRunnable(doPostProcessing, /* rebuildCompleted */ true);
+        mIsTabLoaded = true;
         onComponentsSorted(doPostProcessing);
     }
 
@@ -598,7 +656,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
         }
     }
 
-    private class AppTargetLoader implements ResolverAppTargetLoader {
+    private static class AppTargetLoader implements ResolverAppTargetLoader {
         @NonNull
         private final Context mContext;
         @NonNull
@@ -624,8 +682,14 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
         @Nullable
         private final UserHandle mInitialIntentsUserSpace;
         private final AtomicBoolean mIsDestroyed = new AtomicBoolean(false);
+        private final AtomicReference<Data> mActiveRequest = new AtomicReference<>();
 
         private Predicate<DisplayResolveInfo> mAppTargetPredicate = (target) -> true;
+
+        // TODO: this, eventually, can be changed to an observable or a list of callbacks. Starting
+        //  with a single callback for simplicity.
+        @Nullable
+        private ResolverAppTargetLoaderCallback mCallback;
 
         private AppTargetLoader(
                 @NonNull Context context,
@@ -685,6 +749,16 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
             mAppTargetPredicate = predicate;
         }
 
+        @Override
+        public void setCallback(@NonNull ResolverAppTargetLoaderCallback callback) {
+            mCallback = callback;
+        }
+
+        @Override
+        public void resetCallback() {
+            mCallback = null;
+        }
+
         /**
          * Rebuild the list of resolvers. When rebuilding is complete, queue the {@code
          * onPostListReady} callback on the callback executor with {@code rebuildCompleted} true.
@@ -706,6 +780,12 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
          */
         @Override
         public boolean rebuildList(boolean doPostProcessing) {
+            if (mIsDestroyed.get()) {
+                return false;
+            }
+            Data data = new Data(doPostProcessing);
+            mActiveRequest.getAndSet(data);
+
             Trace.beginSection("ResolverListAdapter#rebuildListInternal");
             onTargetsLoading();
 
@@ -721,13 +801,13 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
             // conditions? If the answer to either is "no," then the filtering steps can be
             // consolidated. (And that also makes the "unfiltered list" bookkeeping a little
             // cleaner.)
-            mUnfilteredResolveList = performPrimaryResolveListFiltering(currentResolveList);
+            data.mUnfilteredResolveList = performPrimaryResolveListFiltering(currentResolveList);
 
             // So far we only support a single other profile at a time.
             // The first one we see gets special treatment.
             ResolvedComponentInfo otherProfileInfo =
                     getFirstNonCurrentUserResolvedComponentInfo(currentResolveList);
-            updateOtherProfileTreatment(otherProfileInfo);
+            updateOtherProfileTreatment(data, otherProfileInfo);
             if (otherProfileInfo != null) {
                 currentResolveList.remove(otherProfileInfo);
                 //TODO: the previous line removed the "other profile info" item from
@@ -749,23 +829,23 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
             // mUnfilteredResolveList if we go on to filter any more items. Otherwise we've already
             // copied the original unfiltered items to a separate List instance and can now filter
             // the remainder in-place without any further bookkeeping.
-            boolean needsCopyOfUnfiltered = (mUnfilteredResolveList == currentResolveList);
+            boolean needsCopyOfUnfiltered = (data.mUnfilteredResolveList == currentResolveList);
             List<ResolvedComponentInfo> originalList = performSecondaryResolveListFiltering(
                     currentResolveList, needsCopyOfUnfiltered);
             if (originalList != null) {
                 // Only need the originalList value if there was a modification (otherwise it's null
                 // and shouldn't overwrite mUnfilteredResolveList).
-                mUnfilteredResolveList = originalList;
+                data.mUnfilteredResolveList = originalList;
             }
 
-            boolean result =
-                    finishRebuildingListWithFilteredResults(currentResolveList, doPostProcessing);
+            boolean result = finishRebuildingListWithFilteredResults(data, currentResolveList);
             Trace.endSection();
             return result;
         }
 
         @Override
         public void destroy() {
+            resetCallback();
             if (mIsDestroyed.compareAndSet(false, true)) {
                 mResolverListController.destroy();
             }
@@ -847,23 +927,24 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
          * was found in the process of rebuilding the list (or if any such candidates were already
          * removed due to "primary filtering").
          */
-        private void updateOtherProfileTreatment(@Nullable ResolvedComponentInfo otherProfileInfo) {
-            mLastChosen = null;
+        private void updateOtherProfileTreatment(
+                Data data, @Nullable ResolvedComponentInfo otherProfileInfo) {
+            data.mLastChosen = null;
 
             if (otherProfileInfo != null) {
-                mOtherProfile = makeOtherProfileDisplayResolveInfo(
+                data.mOtherProfile = makeOtherProfileDisplayResolveInfo(
                         otherProfileInfo,
                         mPm,
                         mTargetIntent,
                         mResolverListController
                 );
             } else {
-                mOtherProfile = null;
+                data.mOtherProfile = null;
                 // If `mFilterLastUsed` is (`final`) false, we'll never read `mLastChosen`, so don't
                 // bother making the system query.
                 if (mFilterLastUsed) {
                     try {
-                        mLastChosen = mResolverListController.getLastChosen();
+                        data.mLastChosen = mResolverListController.getLastChosen();
                         // TODO: does this also somehow need to update mLastChosenPosition? If so,
                         //  maybe the current method should also take responsibility for
                         //  re-initializing mLastChosenPosition, where it's currently done at the
@@ -921,7 +1002,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
          * returnCopyOfOriginalListIfModified} is true), or null (otherwise).
          */
         @Nullable
-        List<ResolvedComponentInfo> performSecondaryResolveListFiltering(
+        private List<ResolvedComponentInfo> performSecondaryResolveListFiltering(
                 @Nullable List<ResolvedComponentInfo> currentResolveList,
                 boolean returnCopyOfOriginalListIfModified) {
             if ((currentResolveList == null) || currentResolveList.isEmpty()) {
@@ -943,17 +1024,16 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
          * callbacks, first with placeholders to represent pending asynchronous results, then later
          * when the results are ready for presentation.
          */
-        boolean finishRebuildingListWithFilteredResults(
-                @Nullable List<ResolvedComponentInfo> filteredResolveList,
-                boolean doPostProcessing) {
+        private boolean finishRebuildingListWithFilteredResults(
+                Data data, @Nullable List<ResolvedComponentInfo> filteredResolveList) {
             if (filteredResolveList == null || filteredResolveList.size() < 2) {
                 // No asynchronous work to do.
-                processSortedList(filteredResolveList);
-                onTargetsReady(doPostProcessing);
+                processSortedList(data, filteredResolveList);
+                onTargetsReady(data);
                 return true;
             }
 
-            onTargetsResolved(filteredResolveList.size(), doPostProcessing);
+            onTargetsResolved(filteredResolveList.size(), data);
 
             mBgExecutor.execute(() -> {
                 if (mIsDestroyed.get()) {
@@ -972,15 +1052,16 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
                 } finally {
                     final List<ResolvedComponentInfo> result = sortedComponents;
                     mCallbackExecutor.execute(() -> {
-                        processSortedList(result);
-                        onTargetsReady(doPostProcessing);
+                        processSortedList(data, result);
+                        onTargetsReady(data);
                     });
                 }
             });
             return false;
         }
 
-        private void processSortedList(@Nullable List<ResolvedComponentInfo> sortedComponents) {
+        private void processSortedList(
+                Data data, @Nullable List<ResolvedComponentInfo> sortedComponents) {
             final int n = sortedComponents != null ? sortedComponents.size() : 0;
             Trace.beginSection("ResolverListAdapter#processSortedList:" + n);
             if (n != 0) {
@@ -1017,19 +1098,21 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
                         }
 
                         ri.userHandle = mInitialIntentsUserSpace;
-                        addResolveInfo(DisplayResolveInfo.newDisplayResolveInfo(
-                                ii,
-                                ri,
-                                ri.loadLabel(mPm),
-                                null,
-                                ii));
+                        addResolveInfo(
+                                data,
+                                DisplayResolveInfo.newDisplayResolveInfo(
+                                        /*originalIntent = */ ii,
+                                        /*resolveInfo = */ ri,
+                                        /*displayLabel = */ ri.loadLabel(mPm),
+                                        /*extendedInfo = */ null,
+                                        /*replacementIntent = */ ii));
                     }
                 }
 
                 for (ResolvedComponentInfo rci : sortedComponents) {
                     final ResolveInfo ri = rci.getResolveInfoAt(0);
                     if (ri != null) {
-                        addResolveInfoWithAlternates(rci);
+                        addResolveInfoWithAlternates(data, rci);
                     }
                 }
             }
@@ -1037,7 +1120,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
             Trace.endSection();
         }
 
-        private void addResolveInfoWithAlternates(ResolvedComponentInfo rci) {
+        private void addResolveInfoWithAlternates(Data data, ResolvedComponentInfo rci) {
             final int count = rci.getCount();
             final Intent intent = rci.getIntentAt(0);
             final ResolveInfo add = rci.getResolveInfoAt(0);
@@ -1053,7 +1136,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
             if (rci.isPinned()) {
                 Log.i(TAG, "Pinned item: " + rci.name);
             }
-            addResolveInfo(dri);
+            addResolveInfo(data, dri);
             if (replaceIntent == intent) {
                 // Only add alternates if we didn't get a specific replacement from
                 // the caller. If we have one it trumps potential alternates.
@@ -1062,42 +1145,43 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
                     dri.addAlternateSourceIntent(altIntent);
                 }
             }
-            updateLastChosenPosition(add);
+            updateLastChosenPosition(data, add);
         }
 
         // We assume that at this point we've already filtered out the only intent for a different
         // targetUserId which we're going to use.
-        private void addResolveInfo(DisplayResolveInfo dri) {
+        private void addResolveInfo(Data data, DisplayResolveInfo dri) {
             if (dri != null && dri.getResolveInfo() != null
                     && dri.getResolveInfo().targetUserId == UserHandle.USER_CURRENT) {
-                if (shouldAddResolveInfo(dri)) {
-                    mDisplayList.add(dri);
+                if (shouldAddResolveInfo(data, dri)) {
+                    data.mDisplayList.add(dri);
                     Log.i(TAG, "Add DisplayResolveInfo component: " + dri.getResolvedComponentName()
                             + ", intent component: " + dri.getResolvedIntent().getComponent());
                 }
             }
         }
 
-        private void updateLastChosenPosition(ResolveInfo info) {
+        private void updateLastChosenPosition(Data data, ResolveInfo info) {
             // If another profile is present, ignore the last chosen entry.
-            if (mOtherProfile != null) {
-                mLastChosenPosition = -1;
+            if (data.mOtherProfile != null) {
+                data.mLastChosenPosition = -1;
                 return;
             }
-            if (mLastChosen != null
-                    && mLastChosen.activityInfo.packageName.equals(info.activityInfo.packageName)
-                    && mLastChosen.activityInfo.name.equals(info.activityInfo.name)) {
-                mLastChosenPosition = mDisplayList.size() - 1;
+            if (data.mLastChosen != null
+                    && data.mLastChosen.activityInfo.packageName.equals(
+                            info.activityInfo.packageName)
+                    && data.mLastChosen.activityInfo.name.equals(info.activityInfo.name)) {
+                data.mLastChosenPosition = data.mDisplayList.size() - 1;
             }
         }
 
         // Check whether {@code dri} should be added into mDisplayList.
-        private boolean shouldAddResolveInfo(DisplayResolveInfo dri) {
+        private boolean shouldAddResolveInfo(Data data, DisplayResolveInfo dri) {
             if (!mAppTargetPredicate.test(dri)) {
                 return false;
             }
             // Checks if this info is already listed in display.
-            for (DisplayResolveInfo existingInfo : mDisplayList) {
+            for (DisplayResolveInfo existingInfo : data.mDisplayList) {
                 if (resolveInfoMatch(dri.getResolveInfo(), existingInfo.getResolveInfo())) {
                     return false;
                 }
@@ -1108,6 +1192,54 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
         @WorkerThread
         private void sortComponents(List<ResolvedComponentInfo> components) {
             mResolverListController.sort(components);
+        }
+
+        private void onTargetsLoading() {
+            ResolverAppTargetLoaderCallback callback = mCallback;
+            if (callback != null) {
+                callback.onTargetsLoading();
+            }
+        }
+
+        private void onTargetsReady(Data data) {
+            ResolverAppTargetLoaderCallback callback = mCallback;
+            if (callback != null && mActiveRequest.compareAndSet(data, null)) {
+                callback.onTargetsReady(
+                        data.mDisplayList,
+                        data.mUnfilteredResolveList,
+                        data.mLastChosen,
+                        data.mOtherProfile,
+                        data.mLastChosenPosition,
+                        data.mDoPostProcessing);
+            }
+        }
+
+        private void onTargetsResolved(int targetCount, Data data) {
+            ResolverAppTargetLoaderCallback callback = mCallback;
+            if (callback != null && mActiveRequest.get() == data) {
+                callback.onTargetsResolved(
+                        targetCount,
+                        data.mUnfilteredResolveList,
+                        data.mLastChosen,
+                        data.mOtherProfile,
+                        data.mDoPostProcessing);
+            }
+        }
+
+        private static class Data {
+            final boolean mDoPostProcessing;
+            @Nullable
+            List<ResolvedComponentInfo> mUnfilteredResolveList;
+            @NonNull
+            final List<DisplayResolveInfo> mDisplayList = new ArrayList<>();
+            @Nullable
+            ResolveInfo mLastChosen;
+            @Nullable DisplayResolveInfo mOtherProfile;
+            int mLastChosenPosition = -1;
+
+            Data(boolean doPostProcessing) {
+                mDoPostProcessing = doPostProcessing;
+            }
         }
     }
 }
