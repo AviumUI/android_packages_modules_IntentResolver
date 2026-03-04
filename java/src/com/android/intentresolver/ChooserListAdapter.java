@@ -16,9 +16,6 @@
 
 package com.android.intentresolver;
 
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE;
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER;
-
 import android.app.ActivityManager;
 import android.app.prediction.AppTarget;
 import android.content.ComponentName;
@@ -774,7 +771,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     public int addServiceResults(
             @Nullable DisplayResolveInfo origTarget,
             List<ChooserTarget> targets,
-            int targetType,
+            boolean isShortcutResult,
             Map<ChooserTarget, ShortcutInfo> directShareToShortcutInfos,
             Map<ChooserTarget, AppTarget> directShareToAppTargets) {
         // Avoid inserting any potentially late results.
@@ -782,11 +779,9 @@ public class ChooserListAdapter extends ResolverListAdapter {
             Log.d(TAG, "Direct target row is locked to the empty state.");
             return 0;
         }
-        boolean isShortcutResult = targetType == TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER
-                || targetType == TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE;
         int addedCount = mShortcutSelectionLogic.addServiceResults(
                 origTarget,
-                getBaseScore(origTarget, targetType),
+                getBaseScore(origTarget, isShortcutResult),
                 targets,
                 isShortcutResult,
                 directShareToShortcutInfos,
@@ -837,16 +832,12 @@ public class ChooserListAdapter extends ResolverListAdapter {
      */
     public float getBaseScore(
             DisplayResolveInfo target,
-            int targetType) {
+            boolean isShortcutResult) {
         if (target == null) {
             return CALLER_TARGET_SCORE_BOOST;
         }
-        float score = super.getScore(target);
-        if (targetType == TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER
-                || targetType == TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE) {
-            return score * SHORTCUT_TARGET_SCORE_BOOST;
-        }
-        return score;
+        float score = getScore(target);
+        return isShortcutResult ? score * SHORTCUT_TARGET_SCORE_BOOST : score;
     }
 
     /**

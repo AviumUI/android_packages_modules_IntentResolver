@@ -104,7 +104,7 @@ class ShortcutToChooserTargetConverter {
         // Sort ChooserTargets by score in descending order
         Comparator<ChooserTarget> byScore =
                 (ChooserTarget a, ChooserTarget b) -> -Float.compare(a.getScore(), b.getScore());
-        Collections.sort(chooserTargetList, byScore);
+        chooserTargetList.sort(byScore);
         return chooserTargetList;
     }
 }

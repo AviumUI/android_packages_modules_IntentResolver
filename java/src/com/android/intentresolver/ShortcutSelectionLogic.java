@@ -33,7 +33,6 @@ import com.android.intentresolver.chooser.TargetInfo;
 import com.android.intentresolver.ui.AppShortcutLimit;
 import com.android.intentresolver.ui.EnforceShortcutLimit;
 
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -89,7 +88,7 @@ public class ShortcutSelectionLogic {
         if (targets.isEmpty()) {
             return addedCount;
         }
-        Collections.sort(targets, mBaseTargetComparator);
+        targets.sort(mBaseTargetComparator);
         final int maxTargets = isShortcutResult ? mMaxShortcutTargetsPerApp
                 : MAX_CHOOSER_TARGETS_PER_APP;
         final int targetsLimit = mApplySharingAppLimits ? Math.min(targets.size(), maxTargets)
