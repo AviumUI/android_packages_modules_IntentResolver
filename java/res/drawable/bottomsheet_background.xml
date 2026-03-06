@@ -19,5 +19,5 @@
     <corners
         android:topLeftRadius="@*android:dimen/config_bottomDialogCornerRadius"
         android:topRightRadius="@*android:dimen/config_bottomDialogCornerRadius"/>
-    <solid android:color="@color/materialColorSurfaceContainer" />
+    <solid android:color="@color/chooser_grid_layout_background" />
 </shape>
