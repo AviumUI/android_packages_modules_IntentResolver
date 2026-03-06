@@ -73,7 +73,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.intentresolver.Flags.shareouselScrollOffscreenSelections
 import com.android.intentresolver.Flags.shareouselSelectionShrink
 import com.android.intentresolver.R
 import com.android.intentresolver.contentpreview.payloadtoggle.domain.model.ValueUpdate
@@ -210,15 +209,13 @@ private fun PreviewCarouselItems(
                     /* scope = */ rememberCoroutineScope(),
                 )
 
-            if (shareouselScrollOffscreenSelections()) {
-                ScrollOffscreenSelectionsEffect(
-                    index = index,
-                    previewModel = model,
-                    isSelected = previewModel.isSelected,
-                    state = state,
-                    measurements = measurements,
-                )
-            }
+            ScrollOffscreenSelectionsEffect(
+                index = index,
+                previewModel = model,
+                isSelected = previewModel.isSelected,
+                state = state,
+                measurements = measurements,
+            )
 
             ShareouselCard(
                 viewModel = previewModel,
