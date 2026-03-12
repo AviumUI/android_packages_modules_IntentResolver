@@ -2311,7 +2311,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 getIntent().getCharSequenceExtra(Intent.EXTRA_TITLE),
                 mViewModel.getActivityModel().getLaunchedFromUid(),
                 resolverComparator,
-                mProfiles.getQueryIntentsHandle(userHandle),
                 mPinnedSharedPrefs,
                 mMaxTargetsPerRow);
     }
