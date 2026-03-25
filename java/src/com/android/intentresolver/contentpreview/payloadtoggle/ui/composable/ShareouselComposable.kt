@@ -104,12 +104,9 @@ fun Shareousel(viewModel: ShareouselViewModel) {
 
 @Composable
 private fun Shareousel(viewModel: ShareouselViewModel, keySet: PreviewsModel) {
-    Column(
-        modifier =
-            Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(vertical = 16.dp)
-    ) {
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer).padding()) {
         PreviewCarousel(keySet, viewModel)
+        Spacer(Modifier.height(8.dp))
         ActionCarousel(viewModel)
     }
 }
@@ -390,7 +387,7 @@ private fun PlaceholderBox(aspectRatio: Float) {
 private fun ActionCarousel(viewModel: ShareouselViewModel) {
     val actions by viewModel.actions.collectAsStateWithLifecycle(initialValue = emptyList())
     if (actions.isNotEmpty()) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(8.dp))
         val visibilityFlow = viewModel.hasSelectedItems
         val visibility by visibilityFlow.collectAsStateWithLifecycle(true)
         val height = 32.dp

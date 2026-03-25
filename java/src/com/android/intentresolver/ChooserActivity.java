@@ -81,6 +81,7 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.widget.LinearLayout;
 import android.widget.TabHost;
 import android.widget.TabWidget;
 import android.widget.TextView;
@@ -2832,15 +2833,14 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     private void updateStickyContentPreview() {
         if (shouldShowStickyContentPreview()) {
-            // The sticky content preview is only shown when we show the work and personal tabs.
-            // We don't show it in landscape as otherwise there is no room for scrolling.
-            // If the sticky content preview will be shown at some point with orientation change,
-            // then always preload it to avoid subsequent resizing of the share sheet.
-            ViewGroup contentPreviewContainer =
+            LinearLayout contentPreviewContainer =
                     findViewById(com.android.internal.R.id.content_preview_container);
             if (contentPreviewContainer.getChildCount() == 0) {
                 ViewGroup contentPreviewView = createContentPreviewView(contentPreviewContainer);
                 contentPreviewContainer.addView(contentPreviewView);
+                View divider = getLayoutInflater().inflate(
+                        R.layout.preview_divider, contentPreviewContainer, false);
+                contentPreviewContainer.addView(divider);
             }
             showStickyContentPreview();
         } else {

@@ -118,10 +118,11 @@
                 android:orientation="vertical"
                 android:background="@color/chooser_grid_layout_background">
 
-                <FrameLayout
+                <LinearLayout
                     android:id="@androidprv:id/content_preview_container"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:orientation="vertical"
                     android:minHeight="@dimen/chooser_content_view_min_height"
                     android:layout_marginTop="@dimen/chooser_content_view_margin_top"
                     android:layout_marginHorizontal="@dimen/chooser_content_view_margin_horizontal"
