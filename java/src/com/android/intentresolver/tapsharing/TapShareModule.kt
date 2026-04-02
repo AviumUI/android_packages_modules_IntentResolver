@@ -16,75 +16,92 @@
 
 package com.android.intentresolver.tapsharing
 
-import android.app.Activity
 import android.content.ComponentName
-import android.service.chooser.Flags.tapToShare
+import android.content.Context
 import android.provider.Settings.Secure.TAP_EVENT_SERVICE_COMPONENT
 import android.provider.Settings.Secure.TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT
-import com.android.intentresolver.inject.ActivityOwned
-import com.android.intentresolver.platform.SecureSettings
+import android.service.chooser.Flags.tapToShare
+import com.android.intentresolver.data.repository.ActivityModelRepository
+import com.android.intentresolver.data.repository.ChooserRequestRepository
+import com.android.intentresolver.domain.interactor.UserInteractor
 import com.android.intentresolver.inject.Background
+import com.android.intentresolver.inject.ViewModelOwned
+import com.android.intentresolver.platform.SecureSettings
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.components.ActivityComponent
-import dagger.hilt.android.scopes.ActivityScoped
+import dagger.hilt.android.components.ViewModelComponent
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Qualifier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.plus
 
 /** Dagger qualifier for identifying the tap event service ComponentName. */
-@Qualifier @MustBeDocumented @Retention(AnnotationRetention.RUNTIME)
+@Qualifier
+@MustBeDocumented
+@Retention(AnnotationRetention.RUNTIME)
 annotation class TapEventService
 
 /** Dagger qualifier for identifying the fulfillment activity ComponentName. */
-@Qualifier @MustBeDocumented @Retention(AnnotationRetention.RUNTIME)
+@Qualifier
+@MustBeDocumented
+@Retention(AnnotationRetention.RUNTIME)
 annotation class TapShareFulfillmentActivity
 
 @Module
-@InstallIn(ActivityComponent::class)
+@InstallIn(ViewModelComponent::class)
 object TapShareModule {
 
     @Provides
-    @ActivityScoped
+    @ViewModelScoped
     @TapEventService
     fun provideTapEventServiceComponent(settings: SecureSettings): ComponentName? =
-        settings.getStringOrNull(TAP_EVENT_SERVICE_COMPONENT)
+        settings
+            .getStringOrNull(TAP_EVENT_SERVICE_COMPONENT)
             ?.let(ComponentName::unflattenFromString)
 
     @Provides
-    @ActivityScoped
+    @ViewModelScoped
     @TapShareFulfillmentActivity
     fun provideTapShareFulfillmentActivityComponent(settings: SecureSettings): ComponentName? =
-        settings.getStringOrNull(TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT)
+        settings
+            .getStringOrNull(TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT)
             ?.let(ComponentName::unflattenFromString)
 
     @Provides
-    @ActivityScoped
+    @ViewModelScoped
     fun provideTapEventServiceConnector(
         @TapEventService tapEventService: ComponentName?
     ): TapEventServiceConnector = TapEventServiceConnector(tapEventService)
 
     @Provides
-    @ActivityScoped
+    @ViewModelScoped
     fun provideTapShareController(
-        activity: Activity,
+        @ApplicationContext context: Context,
+        @ViewModelOwned scope: CoroutineScope,
+        @Background bgDispatcher: CoroutineDispatcher,
         @TapEventService tapEventService: ComponentName?,
         @TapShareFulfillmentActivity tapShareFulfillmentActivity: ComponentName?,
-        @ActivityOwned activityScope: CoroutineScope,
         connector: TapEventServiceConnector,
-        @Background ioDispatcher: CoroutineDispatcher
+        activityModelRepository: Lazy<ActivityModelRepository>,
+        chooserRequestRepository: Lazy<ChooserRequestRepository>,
+        userInteractor: Lazy<UserInteractor>,
     ): ITapShareController =
         if (!tapToShare() || tapEventService == null || tapShareFulfillmentActivity == null) {
             NoOpTapShareController
         } else {
             TapShareController(
-                activity,
+                context,
+                scope + bgDispatcher,
                 tapShareFulfillmentActivity,
                 tapEventService,
                 connector,
-                activityScope,
-                ioDispatcher
+                activityModelRepository.get(),
+                chooserRequestRepository.get(),
+                userInteractor.get(),
             )
         }
 }
