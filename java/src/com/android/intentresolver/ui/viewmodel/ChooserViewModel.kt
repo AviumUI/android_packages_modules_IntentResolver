@@ -35,7 +35,6 @@ import com.android.intentresolver.domain.saveUpdates
 import com.android.intentresolver.inject.Background
 import com.android.intentresolver.interactive.domain.interactor.InteractiveSessionInteractor
 import com.android.intentresolver.shared.model.ActivityModel
-import com.android.intentresolver.tapsharing.ITapShareController
 import com.android.intentresolver.validation.Invalid
 import com.android.intentresolver.validation.Valid
 import com.android.intentresolver.validation.ValidationResult
@@ -72,7 +71,6 @@ constructor(
     val imageLoader: ImageLoader,
     private val interactiveSessionInteractorLazy: Lazy<InteractiveSessionInteractor>,
     private val selectionRepository: Lazy<ChooserSelectionRepository>,
-    val tapToShareController: ITapShareController,
 ) : ViewModel() {
 
     /** Parcelable-only references provided from the creating Activity */

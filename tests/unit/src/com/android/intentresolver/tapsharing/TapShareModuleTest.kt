@@ -16,26 +16,16 @@
 
 package com.android.intentresolver.tapsharing
 
-import android.app.Activity
 import android.content.ComponentName
-import android.content.Intent
-import android.net.Uri
-import android.os.UserHandle
+import android.app.Activity
+import android.provider.Settings.Secure.TAP_EVENT_SERVICE_COMPONENT
+import android.provider.Settings.Secure.TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
-import android.provider.Settings.Secure.TAP_EVENT_SERVICE_COMPONENT
-import android.provider.Settings.Secure.TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT
 import android.service.chooser.Flags
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.intentresolver.data.model.ChooserRequest
-import com.android.intentresolver.data.repository.ActivityModelRepository
-import com.android.intentresolver.data.repository.ChooserRequestRepository
-import com.android.intentresolver.data.repository.FakeUserRepository
-import com.android.intentresolver.domain.interactor.UserInteractor
 import com.android.intentresolver.platform.SecureSettings
-import com.android.intentresolver.shared.model.ActivityModel
-import com.android.intentresolver.shared.model.User
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,41 +41,20 @@ import org.mockito.junit.MockitoRule
 @RunWith(AndroidJUnit4::class)
 class TapShareModuleTest {
 
-    @get:Rule val mockitoRule: MockitoRule = MockitoJUnit.rule()
+    @get:Rule
+    val mockitoRule: MockitoRule = MockitoJUnit.rule()
 
-    @get:Rule val flagsRule = SetFlagsRule()
+    @get:Rule
+    val flagsRule = SetFlagsRule()
 
-    @Mock private lateinit var mockActivity: Activity
-    @Mock private lateinit var mockSettings: SecureSettings
+    @Mock
+    private lateinit var mockActivity: Activity
+    @Mock
+    private lateinit var mockSettings: SecureSettings
 
     private val testScope: CoroutineScope = TestScope()
     private val testTapEventService = ComponentName("com.test", "com.test.TapEventService")
     private val testFulfillmentActivity = ComponentName("com.test", "com.test.FulfillmentActivity")
-    private val activityModelRepository =
-        ActivityModelRepository().apply {
-            initialize {
-                ActivityModel(
-                    intent = Intent(Intent.ACTION_CHOOSER),
-                    launchedFromUid = 0,
-                    launchedFromPackage = "pkg",
-                    referrer = Uri.parse("android-app://pkg"),
-                    isTaskRoot = false,
-                )
-            }
-        }
-    private val testRequest =
-        ChooserRequest(
-            targetIntent = Intent(),
-            refinementIntentSender = null,
-            launchedFromPackage = "pkg",
-        )
-    private val chooserRequestRepository = ChooserRequestRepository(testRequest, emptyList())
-    private val testUser = UserHandle.of(0)
-    private val userInteractor =
-        UserInteractor(
-            FakeUserRepository(listOf(User(testUser.identifier, User.Role.PERSONAL))),
-            testUser,
-        )
 
     @Test
     fun provideTapEventServiceConnector_returnsConnector() {
@@ -103,18 +72,14 @@ class TapShareModuleTest {
         val connector = TapEventServiceConnector(testTapEventService)
 
         // Act
-        val controller =
-            TapShareModule.provideTapShareController(
-                mockActivity,
-                testScope,
-                Dispatchers.Unconfined,
-                testTapEventService,
-                testFulfillmentActivity,
-                connector,
-                { activityModelRepository },
-                { chooserRequestRepository },
-                { userInteractor },
-            )
+        val controller = TapShareModule.provideTapShareController(
+            mockActivity,
+            testTapEventService,
+            testFulfillmentActivity,
+            testScope,
+            connector,
+            Dispatchers.Unconfined
+        )
 
         // Assert
         assertThat(controller).isInstanceOf(NoOpTapShareController::class.java)
@@ -127,18 +92,14 @@ class TapShareModuleTest {
         val connector = TapEventServiceConnector(null)
 
         // Act
-        val controller =
-            TapShareModule.provideTapShareController(
-                mockActivity,
-                testScope,
-                Dispatchers.Unconfined,
-                null,
-                testFulfillmentActivity,
-                connector,
-                { activityModelRepository },
-                { chooserRequestRepository },
-                { userInteractor },
-            )
+        val controller = TapShareModule.provideTapShareController(
+            mockActivity,
+            null,
+            testFulfillmentActivity,
+            testScope,
+            connector,
+            Dispatchers.Unconfined
+        )
 
         // Assert
         assertThat(controller).isInstanceOf(NoOpTapShareController::class.java)
@@ -151,18 +112,14 @@ class TapShareModuleTest {
         val connector = TapEventServiceConnector(testTapEventService)
 
         // Act
-        val controller =
-            TapShareModule.provideTapShareController(
-                mockActivity,
-                testScope,
-                Dispatchers.Unconfined,
-                testTapEventService,
-                null,
-                connector,
-                { activityModelRepository },
-                { chooserRequestRepository },
-                { userInteractor },
-            )
+        val controller = TapShareModule.provideTapShareController(
+            mockActivity,
+            testTapEventService,
+            null,
+            testScope,
+            connector,
+            Dispatchers.Unconfined
+        )
 
         // Assert
         assertThat(controller).isInstanceOf(NoOpTapShareController::class.java)
@@ -175,18 +132,14 @@ class TapShareModuleTest {
         val connector = TapEventServiceConnector(testTapEventService)
 
         // Act
-        val controller =
-            TapShareModule.provideTapShareController(
-                mockActivity,
-                testScope,
-                Dispatchers.Unconfined,
-                testTapEventService,
-                testFulfillmentActivity,
-                connector,
-                { activityModelRepository },
-                { chooserRequestRepository },
-                { userInteractor },
-            )
+        val controller = TapShareModule.provideTapShareController(
+            mockActivity,
+            testTapEventService,
+            testFulfillmentActivity,
+            testScope,
+            connector,
+            Dispatchers.Unconfined
+        )
 
         // Assert
         assertThat(controller).isInstanceOf(TapShareController::class.java)
@@ -225,27 +178,28 @@ class TapShareModuleTest {
         `when`(mockSettings.getStringOrNull(TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT))
             .thenReturn(testFulfillmentActivity.flattenToString())
 
-        val componentName = TapShareModule.provideTapShareFulfillmentActivityComponent(mockSettings)
+        val componentName =
+            TapShareModule.provideTapShareFulfillmentActivityComponent(mockSettings)
 
         assertThat(componentName).isEqualTo(testFulfillmentActivity)
     }
 
     @Test
     fun provideTapShareFulfillmentActivityComponent_fromSettings_emptyReturnsNull() {
-        `when`(mockSettings.getStringOrNull(TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT))
-            .thenReturn("")
+        `when`(mockSettings.getStringOrNull(TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT)).thenReturn("")
 
-        val componentName = TapShareModule.provideTapShareFulfillmentActivityComponent(mockSettings)
+        val componentName =
+            TapShareModule.provideTapShareFulfillmentActivityComponent(mockSettings)
 
         assertThat(componentName).isNull()
     }
 
     @Test
     fun provideTapShareFulfillmentActivityComponent_fromSettings_nullReturnsNull() {
-        `when`(mockSettings.getStringOrNull(TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT))
-            .thenReturn(null)
+        `when`(mockSettings.getStringOrNull(TAP_SHARE_FULFILLMENT_ACTIVITY_COMPONENT)).thenReturn(null)
 
-        val componentName = TapShareModule.provideTapShareFulfillmentActivityComponent(mockSettings)
+        val componentName =
+            TapShareModule.provideTapShareFulfillmentActivityComponent(mockSettings)
 
         assertThat(componentName).isNull()
     }

@@ -139,6 +139,8 @@ import com.android.intentresolver.shared.model.ActivityModel;
 import com.android.intentresolver.shared.model.Profile;
 import com.android.intentresolver.shortcuts.AppPredictorFactory;
 import com.android.intentresolver.shortcuts.ShortcutLoader;
+import com.android.intentresolver.tapsharing.ITapShareController;
+import com.android.intentresolver.tapsharing.TapShareDelegate;
 import com.android.intentresolver.ui.ActionTitle;
 import com.android.intentresolver.ui.DrawerUiModeController;
 import com.android.intentresolver.ui.ProfilePagerResources;
@@ -271,6 +273,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     @Inject public ImageEditorActionFactory mImageEditorActionFactory;
     @Inject @NearbyShare public Optional<ComponentName> mNearbyShare;
+    @Inject public ITapShareController mTapShareController;
     @Inject
     @Caching
     public TargetDataLoader mTargetDataLoader;
@@ -712,18 +715,30 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         }
 
         if (tapToShare()) {
-            JavaFlowHelper.collectFirst(
-                    getCoroutineScope(getLifecycle()),
-                    mViewModel.getTapToShareController().getNearbyDeviceSelection(),
-                    1,
-                    (result) -> {
+            mTapShareController.setup(
+                new TapShareDelegate() {
+                    @Nullable
+                    @Override
+                    public Uri getReferrer() {
+                        return ChooserActivity.this.getReferrer();
+                    }
+
+                    @NonNull
+                    @Override
+                    public ChooserRequest getRequest() {
+                        return mRequest;
+                    }
+
+                    @Override
+                    public void onNearbyDeviceSelected(
+                            @NonNull ResolveInfo resolveInfo, @NonNull Intent sendIntent) {
                         final TargetInfo targetInfo =
                                 DisplayResolveInfo.newDisplayResolveInfo(
                                         mRequest.getTargetIntent(),
-                                        result.getResolveInfo(),
+                                        resolveInfo,
                                         /* pLabel */ "",
                                         /* pExtInfo */ "",
-                                        result.getTargetIntent());
+                                        sendIntent);
 
                         if (mRefinementManager.maybeHandleSelection(
                                 targetInfo,
@@ -738,7 +753,9 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                         maybeRemoveSharedText(targetInfo);
                         safelyStartActivity(targetInfo);
                         dismissDrawerAndFinish();
-                    });
+                    }
+                },
+                mProfiles.getLaunchedAsProfile().getPrimary().getHandle());
         }
     }
 
