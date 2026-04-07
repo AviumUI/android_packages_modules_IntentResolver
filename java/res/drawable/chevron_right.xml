@@ -20,7 +20,6 @@
      extent of the path itself. -->
 
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
         android:width="16dp"
         android:height="24dp"
         android:viewportWidth="16"
