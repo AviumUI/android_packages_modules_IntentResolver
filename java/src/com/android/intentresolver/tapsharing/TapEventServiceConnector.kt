@@ -89,6 +89,7 @@ open class TapEventServiceConnector @Inject constructor(
         val listener = object : TapToShareClient.SessionListener {
             override fun onDeviceTapped() {
                 Log.d(TAG, "onDeviceTapped called")
+                client.endSession()
                 continuation.takeIf { it.isActive }?.resume(Unit)
             }
 
