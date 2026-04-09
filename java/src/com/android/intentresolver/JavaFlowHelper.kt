@@ -23,8 +23,11 @@ import java.util.function.Consumer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 
 @JavaInterop
-fun <T> collect(scope: CoroutineScope, flow: Flow<T>, collector: Consumer<T>): Job =
-    scope.launch { flow.collect { collector.accept(it) } }
+fun <T> collectFirst(scope: CoroutineScope, flow: Flow<T>, take: Int, collector: Consumer<T>): Job {
+    require(take > 0) { "Expected a positive `take` value but got $take" }
+    return scope.launch { flow.take(take).collect { collector.accept(it) } }
+}

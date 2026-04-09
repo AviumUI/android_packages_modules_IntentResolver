@@ -16,7 +16,6 @@
 
 package com.android.intentresolver.tapsharing
 
-import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -29,24 +28,29 @@ import android.net.Uri
 import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.intentresolver.data.model.ChooserRequest
+import com.android.intentresolver.data.repository.ActivityModelRepository
+import com.android.intentresolver.data.repository.ChooserRequestRepository
+import com.android.intentresolver.data.repository.FakeUserRepository
+import com.android.intentresolver.domain.interactor.UserInteractor
+import com.android.intentresolver.shared.model.ActivityModel
+import com.android.intentresolver.shared.model.User
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mock
-import org.mockito.junit.MockitoJUnit
-import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -55,142 +59,179 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class TapShareControllerTest {
 
-    @get:Rule
-    val mockitoRule: MockitoRule = MockitoJUnit.rule()
+    private val mockPackageManager = mock<PackageManager>()
+    private val mockContext = mock<Context>()
+    private val mockConnector = mock<TapEventServiceConnector>()
 
-    @Mock
-    private lateinit var mockActivity: Activity
-    @Mock
-    private lateinit var mockUserContext: Context
-    @Mock
-    private lateinit var mockPackageManager: PackageManager
-    @Mock
-    private lateinit var mockDelegate: TapShareDelegate
-    @Mock
-    private lateinit var mockConnector: TapEventServiceConnector
-
-    private val testDispatcher = UnconfinedTestDispatcher()
-    private val testScope = TestScope(testDispatcher)
+    private val subjectScope = TestScope(StandardTestDispatcher())
 
     private val tapShareFulfillmentActivity =
         ComponentName("com.example", "com.example.FulfillmentActivity")
     private val tapEventServiceComponent =
         ComponentName("com.example", "com.example.TapEventService")
-    private val targetIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, "Hello")
-    }
-    private val referrer = Uri.parse("android-app://com.example.app")
-    private val testRequest = ChooserRequest(
-        targetIntent = targetIntent,
-        refinementIntentSender = null,
-        launchedFromPackage = "com.example.app"
-    )
-    private val testUser = UserHandle.of(0)
-    private val resolveInfo = ResolveInfo().apply {
-        activityInfo = ActivityInfo().apply {
-            applicationInfo = ApplicationInfo().apply {
-                packageName = tapShareFulfillmentActivity.packageName
-            }
-            packageName = tapShareFulfillmentActivity.packageName
-            name = tapShareFulfillmentActivity.className
+    private val targetIntent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "Hello")
         }
-    }
-    private val serviceInfo = ServiceInfo().apply {
-        enabled = true
-        applicationInfo = ApplicationInfo()
-    }
+    private val launchedFromPackage = "com.example.app"
+    private val referrer = Uri.parse("android-app://$launchedFromPackage")
+    private val testRequest =
+        ChooserRequest(
+            targetIntent = targetIntent,
+            refinementIntentSender = null,
+            launchedFromPackage = launchedFromPackage,
+        )
+    private val activityModelRepository =
+        ActivityModelRepository().apply {
+            initialize {
+                ActivityModel(
+                    intent = Intent(Intent.ACTION_CHOOSER),
+                    launchedFromUid = 0,
+                    launchedFromPackage = launchedFromPackage,
+                    referrer = referrer,
+                    isTaskRoot = false,
+                )
+            }
+        }
+    private val chooserRequestRepository = ChooserRequestRepository(testRequest, emptyList())
 
-    private lateinit var controller: TapShareController
+    private val testUser = UserHandle.of(0)
+    private val userInteractor =
+        UserInteractor(
+            FakeUserRepository(listOf(User(testUser.identifier, User.Role.PERSONAL))),
+            testUser,
+        )
+    private val resolveInfo =
+        ResolveInfo().apply {
+            activityInfo =
+                ActivityInfo().apply {
+                    applicationInfo =
+                        ApplicationInfo().apply {
+                            packageName = tapShareFulfillmentActivity.packageName
+                        }
+                    packageName = tapShareFulfillmentActivity.packageName
+                    name = tapShareFulfillmentActivity.className
+                }
+        }
+    private val serviceInfo =
+        ServiceInfo().apply {
+            enabled = true
+            applicationInfo = ApplicationInfo()
+        }
 
-    @Before
-    fun setup() {
-        whenever(mockDelegate.request) doReturn testRequest
-        whenever(mockDelegate.referrer) doReturn referrer
-        whenever(mockActivity.createPackageContextAsUser(any(), eq(0), eq(testUser))) doReturn mockUserContext
-        whenever(mockActivity.packageName) doReturn tapShareFulfillmentActivity.packageName
-        whenever(mockUserContext.packageManager) doReturn mockPackageManager
-        whenever(mockPackageManager.getServiceInfo(eq(tapEventServiceComponent), any<PackageManager.ComponentInfoFlags>())) doReturn serviceInfo
-
-        controller = TapShareController(
-            mockActivity,
+    private val testSubject =
+        TapShareController(
+            mockContext,
+            subjectScope,
             tapShareFulfillmentActivity,
             tapEventServiceComponent,
             mockConnector,
-            testScope,
-            testDispatcher
+            activityModelRepository,
+            chooserRequestRepository,
+            userInteractor,
         )
+
+    @Before
+    fun setup() {
+        whenever(mockContext.createPackageContextAsUser(any(), eq(0), eq(testUser))) doReturn
+            mockContext
+        whenever(mockContext.packageName) doReturn tapShareFulfillmentActivity.packageName
+        whenever(mockContext.packageManager) doReturn mockPackageManager
+        whenever(
+            mockPackageManager.getServiceInfo(
+                eq(tapEventServiceComponent),
+                any<PackageManager.ComponentInfoFlags>(),
+            )
+        ) doReturn serviceInfo
     }
 
     @Test
-    fun setup_componentNotEnabled_doesNothing() = testScope.runTest {
+    fun setup_componentNotEnabled_doesNothing() = runTest {
         // Arrange
         whenever(mockPackageManager.getComponentEnabledSetting(tapEventServiceComponent))
             .doReturn(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
         serviceInfo.enabled = false
 
         // Act
-        controller.setup(mockDelegate, testUser)
+        subjectScope.testScheduler.runCurrent()
 
         // Assert
         verify(mockConnector, never()).awaitNearbyDeviceSelection(any(), any())
     }
 
     @Test
-    fun setup_componentExplicitlyEnabled_awaitsDeviceSelection() = testScope.runTest {
+    fun setup_componentExplicitlyEnabled_awaitsDeviceSelection() = runTest {
         // Arrange
         whenever(mockPackageManager.getComponentEnabledSetting(tapEventServiceComponent))
             .doReturn(PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
         whenever(mockConnector.awaitNearbyDeviceSelection(any(), any())) doReturn Unit
-        whenever(mockPackageManager.resolveActivity(argThat { intent ->
-            intent != null && intent.component == tapShareFulfillmentActivity
-        }, eq(0))) doReturn resolveInfo
-
+        whenever(
+            mockPackageManager.resolveActivity(
+                argThat { intent ->
+                    intent != null && intent.component == tapShareFulfillmentActivity
+                },
+                eq(0),
+            )
+        ) doReturn resolveInfo
 
         // Act
-        controller.setup(mockDelegate, testUser)
+        subjectScope.testScheduler.runCurrent()
 
         // Assert
-        verify(mockConnector).awaitNearbyDeviceSelection(eq(referrer), eq(mockUserContext))
+        verify(mockConnector).awaitNearbyDeviceSelection(eq(referrer), eq(mockContext))
     }
 
     @Test
-    fun setup_componentExplicitlyDisabled_doesNothing() = testScope.runTest {
+    fun setup_componentExplicitlyDisabled_doesNothing() = runTest {
         // Arrange
         whenever(mockPackageManager.getComponentEnabledSetting(tapEventServiceComponent))
             .doReturn(PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
 
         // Act
-        controller.setup(mockDelegate, testUser)
+        subjectScope.testScheduler.runCurrent()
 
         // Assert
         verify(mockConnector, never()).awaitNearbyDeviceSelection(any(), any())
     }
 
     @Test
-    fun setup_getServiceInfoFails_doesNothing() = testScope.runTest {
+    fun setup_getServiceInfoFails_doesNothing() = runTest {
         // Arrange
-        whenever(mockPackageManager.getServiceInfo(
-            eq(tapEventServiceComponent),
-            any<PackageManager.ComponentInfoFlags>()
-        )) doThrow PackageManager.NameNotFoundException()
+        whenever(
+            mockPackageManager.getServiceInfo(
+                eq(tapEventServiceComponent),
+                any<PackageManager.ComponentInfoFlags>(),
+            )
+        ) doThrow PackageManager.NameNotFoundException()
 
         // Act
-        controller.setup(mockDelegate, testUser)
+        subjectScope.testScheduler.runCurrent()
 
         // Assert
         verify(mockConnector, never()).awaitNearbyDeviceSelection(any(), any())
     }
 
     @Test
-    fun setup_fulfillmentActivityNotResolved_doesNothing() = testScope.runTest {
+    fun setup_fulfillmentActivityNotResolved_doesNothing() = runTest {
         // Arrange
-        whenever(mockPackageManager.resolveActivity(argThat { intent ->
-            intent != null && intent.component == tapShareFulfillmentActivity && !intent.hasCategory(Intent.CATEGORY_DEFAULT)
-        }, any<Int>())) doReturn null
+        whenever(
+            mockPackageManager.resolveActivity(
+                argThat { intent ->
+                    intent != null &&
+                        intent.component == tapShareFulfillmentActivity &&
+                        !intent.hasCategory(Intent.CATEGORY_DEFAULT)
+                },
+                any<Int>(),
+            )
+        ) doReturn null
+        val tapShareResults = mutableListOf<TapShareSelectionResult>()
 
         // Act
-        controller.setup(mockDelegate, testUser)
+        val job = launch { testSubject.nearbyDeviceSelection.toList(tapShareResults) }
+        subjectScope.testScheduler.runCurrent()
+        testScheduler.runCurrent()
+        job.cancel()
 
         // Assert
         val intentCaptor = argumentCaptor<Intent>()
@@ -200,55 +241,70 @@ class TapShareControllerTest {
         assertThat(capturedIntent.hasCategory(Intent.CATEGORY_DEFAULT)).isFalse()
 
         verify(mockConnector, never()).awaitNearbyDeviceSelection(any(), any())
-        verify(mockDelegate, never()).onNearbyDeviceSelected(any(), any())
+        assertThat(tapShareResults).isEmpty()
     }
 
     @Test
-    fun setup_createContextFails_doesNothing() = testScope.runTest {
+    fun setup_createContextFails_doesNothing() = runTest {
         // Arrange
         doThrow(PackageManager.NameNotFoundException())
-            .whenever(mockActivity).createPackageContextAsUser(any(), eq(0), eq(testUser))
+            .whenever(mockContext)
+            .createPackageContextAsUser(any(), eq(0), eq(testUser))
 
         // Act
-        controller.setup(mockDelegate, testUser)
+        subjectScope.testScheduler.runCurrent()
 
         // Assert
         verify(mockConnector, never()).awaitNearbyDeviceSelection(any(), any())
     }
 
     @Test
-    fun setup_fulfillmentActivityResolved_awaitsDeviceSelection() = testScope.runTest {
+    fun setup_fulfillmentActivityResolved_awaitsDeviceSelection() = runTest {
         // Arrange
         whenever(mockConnector.awaitNearbyDeviceSelection(any(), any())) doReturn Unit
-        whenever(mockPackageManager.resolveActivity(argThat { intent ->
-            intent != null && intent.component == tapShareFulfillmentActivity
-        }, eq(0))) doReturn resolveInfo
+        whenever(
+            mockPackageManager.resolveActivity(
+                argThat { intent ->
+                    intent != null && intent.component == tapShareFulfillmentActivity
+                },
+                eq(0),
+            )
+        ) doReturn resolveInfo
 
         // Act
-        controller.setup(mockDelegate, testUser)
+        subjectScope.testScheduler.runCurrent()
 
         // Assert
-        verify(mockConnector).awaitNearbyDeviceSelection(eq(referrer), eq(mockUserContext))
+        verify(mockConnector).awaitNearbyDeviceSelection(eq(referrer), eq(mockContext))
     }
 
     @Test
-    fun setup_onNearbyDeviceSelected_finalIntentResolved_callbacks() = testScope.runTest {
+    fun setup_onNearbyDeviceSelected_finalIntentResolved_callbacks() = runTest {
         // Arrange
         whenever(mockConnector.awaitNearbyDeviceSelection(any(), any())) doReturn Unit
-        whenever(mockPackageManager.resolveActivity(argThat { intent ->
-            intent != null && intent.component == tapShareFulfillmentActivity
-        }, any<Int>())) doReturn resolveInfo
+        whenever(
+            mockPackageManager.resolveActivity(
+                argThat { intent ->
+                    intent != null && intent.component == tapShareFulfillmentActivity
+                },
+                any<Int>(),
+            )
+        ) doReturn resolveInfo
+        val tapShareResults = mutableListOf<TapShareSelectionResult>()
 
         // Act
-        controller.setup(mockDelegate, testUser)
+        val job = launch { testSubject.nearbyDeviceSelection.toList(tapShareResults) }
+        subjectScope.testScheduler.runCurrent()
+        testScheduler.runCurrent()
+        job.cancel()
 
         // Assert
-        val intentCaptor = argumentCaptor<Intent>()
-        verify(mockDelegate).onNearbyDeviceSelected(eq(resolveInfo), intentCaptor.capture())
-        val capturedIntent = intentCaptor.firstValue
-        assertThat(capturedIntent.component).isEqualTo(tapShareFulfillmentActivity)
-        assertThat(capturedIntent.action).isEqualTo(Intent.ACTION_SEND)
-        assertThat(capturedIntent.type).isEqualTo("text/plain")
-        assertThat(capturedIntent.getStringExtra(Intent.EXTRA_TEXT)).isEqualTo("Hello")
+        assertThat(tapShareResults).hasSize(1)
+        val tapShareResult = tapShareResults[0]
+        assertThat(tapShareResult.resolveInfo).isEqualTo(resolveInfo)
+        assertThat(tapShareResult.targetIntent.component).isEqualTo(tapShareFulfillmentActivity)
+        assertThat(tapShareResult.targetIntent.action).isEqualTo(Intent.ACTION_SEND)
+        assertThat(tapShareResult.targetIntent.type).isEqualTo("text/plain")
+        assertThat(tapShareResult.targetIntent.getStringExtra(Intent.EXTRA_TEXT)).isEqualTo("Hello")
     }
 }
