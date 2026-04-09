@@ -72,7 +72,7 @@ class EmptyStateUiHelperTest {
             rootContainer.requireViewById(com.android.internal.R.id.resolver_empty_state_button)
         emptyStateProgressView =
             rootContainer.requireViewById(com.android.internal.R.id.resolver_empty_state_progress)
-        emptyStateDefaultTextView = rootContainer.requireViewById(com.android.internal.R.id.empty)
+        emptyStateDefaultTextView = rootContainer.requireViewById(android.R.id.empty)
         emptyStateContainerView =
             rootContainer.requireViewById(com.android.internal.R.id.resolver_empty_state_container)
         emptyStateUiHelper =

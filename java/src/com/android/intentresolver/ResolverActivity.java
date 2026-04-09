@@ -1340,7 +1340,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                 inactiveAdapter.getFirstDisplayResolveInfo();
 
         // Load the icon asynchronously
-        ImageView icon = findViewById(com.android.internal.R.id.icon);
+        ImageView icon = findViewById(android.R.id.icon);
         targetDataLoader.getOrLoadAppTargetIcon(
                 otherProfileResolveInfo,
                 inactiveAdapter.getUserHandle(),
@@ -1672,7 +1672,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         }
         if (!mProfiles.getWorkProfilePresent()
                 && listAdapter.getCount() == 0 && listAdapter.getPlaceholderCount() == 0) {
-            final TextView titleView = findViewById(com.android.internal.R.id.title);
+            final TextView titleView = findViewById(android.R.id.title);
             if (titleView != null) {
                 titleView.setVisibility(View.GONE);
             }
@@ -1683,14 +1683,14 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                 : getTitleForAction(request.getIntent(), 0);
 
         if (!TextUtils.isEmpty(title)) {
-            final TextView titleView = findViewById(com.android.internal.R.id.title);
+            final TextView titleView = findViewById(android.R.id.title);
             if (titleView != null) {
                 titleView.setText(title);
             }
             setTitle(title);
         }
 
-        final ImageView iconView = findViewById(com.android.internal.R.id.icon);
+        final ImageView iconView = findViewById(android.R.id.icon);
         if (iconView != null) {
             listAdapter.loadFilteredItemIconTaskAsync(iconView);
         }

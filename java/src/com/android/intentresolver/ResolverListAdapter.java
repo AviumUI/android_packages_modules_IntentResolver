@@ -940,9 +940,9 @@ public class ResolverListAdapter extends BaseAdapter {
         public ViewHolder(View view) {
             itemView = view;
             defaultItemViewBackground = view.getBackground();
-            text = (TextView) view.findViewById(com.android.internal.R.id.text1);
-            text2 = (TextView) view.findViewById(com.android.internal.R.id.text2);
-            icon = (ImageView) view.findViewById(com.android.internal.R.id.icon);
+            text = (TextView) view.findViewById(android.R.id.text1);
+            text2 = (TextView) view.findViewById(android.R.id.text2);
+            icon = (ImageView) view.findViewById(android.R.id.icon);
         }
 
         public void bindLabel(CharSequence label, CharSequence subLabel) {

@@ -56,7 +56,7 @@ public class EmptyStateUiHelper {
                 com.android.internal.R.id.resolver_empty_state_button);
         mEmptyStateProgressView = mEmptyStateView.requireViewById(
                 com.android.internal.R.id.resolver_empty_state_progress);
-        mEmptyStateEmptyView = mEmptyStateView.requireViewById(com.android.internal.R.id.empty);
+        mEmptyStateEmptyView = mEmptyStateView.requireViewById(android.R.id.empty);
     }
 
     /**
