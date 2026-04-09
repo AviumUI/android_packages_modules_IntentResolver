@@ -15,17 +15,6 @@
     <issue
         id="NonInjectedMainThread"
         message="Replace with injected `@Main Executor`."
-        errorLine1="                        getMainLooper(),"
-        errorLine2="                        ~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/ChooserActivity.java"
-            line="431"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="NonInjectedMainThread"
-        message="Replace with injected `@Main Executor`."
         errorLine1="                    getMainLooper(),"
         errorLine2="                    ~~~~~~~~~~~~~">
         <location
@@ -98,17 +87,6 @@
             file="packages/modules/IntentResolver/java/src/com/android/intentresolver/ChooserListAdapter.java"
             line="192"
             column="25"/>
-    </issue>
-
-    <issue
-        id="NonInjectedMainThread"
-        message="Replace with injected `@Main Executor`."
-        errorLine1="                }, getApplicationContext().getMainExecutor());"
-        errorLine2="                                           ~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="161"
-            column="44"/>
     </issue>
 
     <issue
@@ -334,39 +312,6 @@
     <issue
         id="NonInjectedService"
         message="Use `@Inject` to get system-level service handles instead of `Context.getSystemService()`"
-        errorLine1="        return getSystemService(DevicePolicyManager.class).getResources().getString("
-        errorLine2="               ~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="165"
-            column="16"/>
-    </issue>
-
-    <issue
-        id="NonInjectedService"
-        message="Use `@Inject` to get system-level service handles instead of `Context.getSystemService()`"
-        errorLine1="        return getSystemService(DevicePolicyManager.class).getResources().getString("
-        errorLine2="               ~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="171"
-            column="16"/>
-    </issue>
-
-    <issue
-        id="NonInjectedService"
-        message="Use `@Inject` to get system-level service handles instead of `Context.getSystemService()`"
-        errorLine1="            return getSystemService(UserManager.class);"
-        errorLine2="                   ~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="402"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="NonInjectedService"
-        message="Use `@Inject` to get system-level service handles instead of `Context.getSystemService()`"
         errorLine1="            LauncherApps launcherApps = context.getSystemService(LauncherApps.class);"
         errorLine2="                                                ~~~~~~~~~~~~~~~~">
         <location
@@ -461,17 +406,6 @@
             file="packages/modules/IntentResolver/java/src/com/android/intentresolver/emptystate/WorkProfilePausedEmptyStateProvider.java"
             line="83"
             column="33"/>
-    </issue>
-
-    <issue
-        id="StaticSettingsProvider"
-        message="`@Inject` a GlobalSettings instead"
-        errorLine1="        return Settings.Global.getInt(getContentResolver(),"
-        errorLine2="                               ~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="280"
-            column="32"/>
     </issue>
 
     <issue

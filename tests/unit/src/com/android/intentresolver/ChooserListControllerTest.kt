@@ -32,6 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.intentresolver.chooser.TargetInfo
 import com.android.intentresolver.data.model.ChooserRequest
 import com.android.intentresolver.model.AbstractResolverComparator
+import com.android.internal.app.IntentForwarderActivity
 import com.google.common.truth.Truth.assertThat
 import java.util.Locale
 import org.junit.Test
