@@ -771,7 +771,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
      * Evaluate targets for inclusion in the direct share area. May not be included
      * if score is too low.
      */
-    public void addServiceResults(
+    public int addServiceResults(
             @Nullable DisplayResolveInfo origTarget,
             List<ChooserTarget> targets,
             int targetType,
@@ -779,11 +779,12 @@ public class ChooserListAdapter extends ResolverListAdapter {
             Map<ChooserTarget, AppTarget> directShareToAppTargets) {
         // Avoid inserting any potentially late results.
         if (isDirectTargetRowEmptyState()) {
-            return;
+            Log.d(TAG, "Direct target row is locked to the empty state.");
+            return 0;
         }
         boolean isShortcutResult = targetType == TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER
                 || targetType == TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE;
-        boolean isUpdated = mShortcutSelectionLogic.addServiceResults(
+        int addedCount = mShortcutSelectionLogic.addServiceResults(
                 origTarget,
                 getBaseScore(origTarget, targetType),
                 targets,
@@ -795,9 +796,10 @@ public class ChooserListAdapter extends ResolverListAdapter {
                 mReferrerFillInIntent,
                 mMaxRankedTargets,
                 mServiceTargets);
-        if (isUpdated) {
+        if (addedCount > 0) {
             notifyDataSetChanged();
         }
+        return addedCount;
     }
 
     /**

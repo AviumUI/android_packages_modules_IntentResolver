@@ -67,7 +67,7 @@ public class ShortcutSelectionLogic {
      * Evaluate targets for inclusion in the direct share area. May not be included
      * if score is too low.
      */
-    public boolean addServiceResults(
+    public int addServiceResults(
             @Nullable DisplayResolveInfo origTarget,
             float origTargetScore,
             List<ChooserTarget> targets,
@@ -79,6 +79,7 @@ public class ShortcutSelectionLogic {
             Intent referrerFillInIntent,
             int maxRankedTargets,
             List<TargetInfo> serviceTargets) {
+        int addedCount = 0;
         if (DEBUG) {
             Log.d(TAG, "addServiceResults "
                     + (origTarget == null ? null : origTarget.getResolvedComponentName()) + ", "
@@ -86,7 +87,7 @@ public class ShortcutSelectionLogic {
                     + " targets");
         }
         if (targets.isEmpty()) {
-            return false;
+            return addedCount;
         }
         Collections.sort(targets, mBaseTargetComparator);
         final int maxTargets = isShortcutResult ? mMaxShortcutTargetsPerApp
@@ -94,8 +95,8 @@ public class ShortcutSelectionLogic {
         final int targetsLimit = mApplySharingAppLimits ? Math.min(targets.size(), maxTargets)
                 : targets.size();
         float lastScore = 0;
-        boolean shouldNotify = false;
-        for (int i = 0, count = targetsLimit; i < count; i++) {
+        Log.d(TAG, "Effective per-app shortcut limit: " + targetsLimit);
+        for (int i = 0; i < targetsLimit; i++) {
             final ChooserTarget target = targets.get(i);
             float targetScore = target.getScore();
             if (mApplySharingAppLimits) {
@@ -136,7 +137,9 @@ public class ShortcutSelectionLogic {
                     maxRankedTargets,
                     serviceTargets);
 
-            shouldNotify |= isInserted;
+            if (isInserted) {
+                addedCount++;
+            }
 
             if (DEBUG) {
                 Log.d(TAG, " => " + target + " score=" + targetScore
@@ -149,7 +152,7 @@ public class ShortcutSelectionLogic {
             lastScore = targetScore;
         }
 
-        return shouldNotify;
+        return addedCount;
     }
 
     /**
@@ -178,6 +181,7 @@ public class ShortcutSelectionLogic {
                     serviceTargets.set(i, chooserTargetInfo);
                     return true;
                 }
+                Log.d(TAG, "A similar target has been added. Skipping.");
                 return false;
             }
         }
@@ -200,6 +204,7 @@ public class ShortcutSelectionLogic {
             return true;
         }
 
+        Log.d(TAG, "The direct target limit is reached.");
         return false;
     }
 }

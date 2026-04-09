@@ -2648,8 +2648,11 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             adapter.setDirectTargetsEnabled(true);
             adapter.resetDirectTargets();
             addCallerChooserTargets(adapter);
+            int loadedShortcutCount = 0;
+            int addedShortcutCount = 0;
             for (ShortcutLoader.ShortcutResultInfo resultInfo : result.getShortcutsByApp()) {
-                adapter.addServiceResults(
+                loadedShortcutCount += resultInfo.getShortcuts().size();
+                addedShortcutCount += adapter.addServiceResults(
                         resultInfo.getAppTarget(),
                         resultInfo.getShortcuts(),
                         result.isFromAppPredictor()
@@ -2658,6 +2661,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                         mDirectShareShortcutInfoCache,
                         mDirectShareAppTargetCache);
             }
+            Log.d(TAG, "loadedShortcutCount: " + loadedShortcutCount
+                    + " addedShortcutCount: " + addedShortcutCount);
             adapter.completeServiceTargetLoading();
         }
 
