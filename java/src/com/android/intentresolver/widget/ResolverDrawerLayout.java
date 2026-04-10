@@ -1076,7 +1076,7 @@ public class ResolverDrawerLayout extends ViewGroup {
         switch (action) {
             case AccessibilityNodeInfo.ACTION_SCROLL_FORWARD:
             case AccessibilityNodeInfo.ACTION_EXPAND:
-            case com.android.internal.R.id.accessibilityActionScrollDown:
+            case android.R.id.accessibilityActionScrollDown:
                 if (mCollapseOffset != 0) {
                     smoothScrollTo(0, 0);
                     return true;

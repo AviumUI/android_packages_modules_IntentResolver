@@ -131,8 +131,8 @@ public class ChooserTargetActionsDialogFragment extends DialogFragment
 
         View v = inflater.inflate(R.layout.chooser_dialog, container, false);
 
-        TextView title = v.findViewById(com.android.internal.R.id.title);
-        ImageView icon = v.findViewById(com.android.internal.R.id.icon);
+        TextView title = v.findViewById(android.R.id.title);
+        ImageView icon = v.findViewById(android.R.id.icon);
         RecyclerView rv = v.findViewById(com.android.internal.R.id.listContainer);
 
         final TargetPresentationGetter pg = getProvidingAppPresentationGetter();
@@ -182,7 +182,7 @@ public class ChooserTargetActionsDialogFragment extends DialogFragment
         VH(@NonNull View itemView) {
             super(itemView);
             mLabel = itemView.findViewById(com.android.internal.R.id.text);
-            mIcon = itemView.findViewById(com.android.internal.R.id.icon);
+            mIcon = itemView.findViewById(android.R.id.icon);
         }
 
         public void bind(Pair<Drawable, CharSequence> item, int position) {

@@ -1216,7 +1216,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         }
         if (!mProfiles.getWorkProfilePresent()
                 && listAdapter.getCount() == 0 && listAdapter.getPlaceholderCount() == 0) {
-            final TextView titleView = findViewById(com.android.internal.R.id.title);
+            final TextView titleView = findViewById(android.R.id.title);
             if (titleView != null) {
                 titleView.setVisibility(View.GONE);
             }
@@ -1228,7 +1228,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                         mRequest.getDefaultTitleResource());
 
         if (!TextUtils.isEmpty(title)) {
-            final TextView titleView = findViewById(com.android.internal.R.id.title);
+            final TextView titleView = findViewById(android.R.id.title);
             if (titleView != null) {
                 titleView.setText(title);
             }
@@ -2730,7 +2730,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                     public void onGlobalLayout() {
                         // Fixes an issue were the accessibility border disappears on list creation.
                         recyclerView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                        final TextView titleView = findViewById(com.android.internal.R.id.title);
+                        final TextView titleView = findViewById(android.R.id.title);
                         if (titleView != null) {
                             titleView.setFocusable(true);
                             titleView.setFocusableInTouchMode(true);
