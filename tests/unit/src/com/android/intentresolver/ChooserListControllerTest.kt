@@ -95,7 +95,6 @@ class ChooserListControllerTest {
             chooserTitle,
             launchedFromUid,
             mockComparator,
-            userHandle,
             mockSharedPreferences,
             rankedGroupSize,
         )

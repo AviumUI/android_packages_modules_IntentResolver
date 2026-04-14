@@ -25,6 +25,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -55,32 +56,26 @@ public class ResolverListController {
 
     // Needed for sorting resolvers.
     private final Intent mTargetIntent;
-    private final String mReferrerPackage;
 
     private static final String TAG = "ResolverListController";
     private static final boolean DEBUG = false;
-    private final UserHandle mQueryIntentsAsUser;
     private final boolean mShouldGetActivityMetadata;
 
-    private AbstractResolverComparator mResolverComparator;
+    private final AbstractResolverComparator mResolverComparator;
     private boolean isComputed = false;
 
     public ResolverListController(
             Context context,
             PackageManager pm,
             Intent targetIntent,
-            String referrerPackage,
             int launchedFromUid,
             AbstractResolverComparator resolverComparator,
-            UserHandle queryIntentsAsUser,
             boolean shouldGetActivityMetadata) {
         mContext = context;
         mpm = pm;
         mLaunchedFromUid = launchedFromUid;
         mTargetIntent = targetIntent;
-        mReferrerPackage = referrerPackage;
         mResolverComparator = resolverComparator;
-        mQueryIntentsAsUser = queryIntentsAsUser;
         mShouldGetActivityMetadata = shouldGetActivityMetadata;
     }
 
@@ -108,24 +103,25 @@ public class ResolverListController {
             boolean shouldGetResolvedFilter,
             List<Intent> intents,
             UserHandle userHandle) {
-        int baseFlags = PackageManager.MATCH_DEFAULT_ONLY
+        ResolveInfoFlags baseFlags = ResolveInfoFlags.of(
+                PackageManager.MATCH_DEFAULT_ONLY
                 | PackageManager.MATCH_DIRECT_BOOT_AWARE
                 | PackageManager.MATCH_DIRECT_BOOT_UNAWARE
                 | (shouldGetResolvedFilter ? PackageManager.GET_RESOLVED_FILTER : 0)
                 | (mShouldGetActivityMetadata ? PackageManager.GET_META_DATA : 0)
-                | PackageManager.MATCH_CLONE_PROFILE;
+                | PackageManager.MATCH_CLONE_PROFILE_LONG);
         return getResolversForIntentAsUserInternal(intents, userHandle, baseFlags);
     }
 
     private List<ResolvedComponentInfo> getResolversForIntentAsUserInternal(
-            List<Intent> intents, UserHandle userHandle, int baseFlags) {
+            List<Intent> intents, UserHandle userHandle, ResolveInfoFlags baseFlags) {
         List<ResolvedComponentInfo> resolvedComponents = null;
         for (int i = 0, N = intents.size(); i < N; i++) {
             Intent intent = intents.get(i);
-            int flags = baseFlags;
+            ResolveInfoFlags flags = baseFlags;
             if (intent.isWebIntent()
                         || (intent.getFlags() & Intent.FLAG_ACTIVITY_MATCH_EXTERNAL) != 0) {
-                flags |= PackageManager.MATCH_INSTANT;
+                flags = ResolveInfoFlags.of(flags.getValue() | PackageManager.MATCH_INSTANT);
             }
             // Because of AIDL bug, queryIntentActivitiesAsUser can't accept subclasses of Intent.
             intent = (intent.getClass() == Intent.class) ? intent : new Intent(

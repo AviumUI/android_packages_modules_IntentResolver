@@ -749,10 +749,8 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                 this,
                 mPackageManager,
                 mRequest.getIntent(),
-                mViewModel.getActivityModel().getReferrerPackage(),
                 mViewModel.getActivityModel().getLaunchedFromUid(),
                 resolverComparator,
-                mProfiles.getQueryIntentsHandle(userHandle),
                 /*shouldGetActivityMetadata =*/ false);
     }
 
