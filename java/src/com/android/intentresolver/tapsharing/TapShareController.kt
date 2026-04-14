@@ -20,6 +20,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 import android.content.pm.ResolveInfo
 import android.os.Looper
 import android.os.UserHandle
@@ -54,7 +57,8 @@ object NoOpTapShareController : ITapShareController {
 class TapShareController(
     private val context: Context,
     @param:ActivityOwned private val scope: CoroutineScope,
-    private val interactor: TapShareComponentsInteractor,
+    @param:TapShareFulfillmentActivity private val tapShareFulfillmentActivity: ComponentName,
+    @param:TapEventService private val tapEventServiceComponent: ComponentName,
     private val connector: TapEventServiceConnector,
     private val activityModelRepository: ActivityModelRepository,
     private val chooserRequestRepository: ChooserRequestRepository,
@@ -68,55 +72,43 @@ class TapShareController(
     init {
         scope.launch {
             assertOnBackgroundThread()
-            val fulfillmentActivity = interactor.getFulfillmentActivity() ?: return@launch
-            val userContext =
-                createUserContext(userInteractor.launchedAsProfile.first().primary.handle)
-                    ?: return@launch
-            if (
-                !isMatching(
-                    userContext,
-                    chooserRequestRepository.chooserRequest.value.targetIntent,
-                    fulfillmentActivity,
-                )
-            ) {
-                return@launch
-            }
+            val userContext = getValidatedUserContext() ?: return@launch
 
             connector.awaitNearbyDeviceSelection(
                 activityModelRepository.value.referrer,
                 userContext,
             )
-            onNearbyDeviceSelected(userContext.packageManager, fulfillmentActivity)
+            onNearbyDeviceSelected(userContext.packageManager)
         }
     }
 
-    private fun isMatching(
-        context: Context,
-        targetIntent: Intent,
-        fulfillmentActivity: ComponentName,
-    ): Boolean {
+    private suspend fun getValidatedUserContext(): Context? {
         // Tap share fulfillment activity intentionally omits the DEFAULT category in its
         // intent-filter. To check if it supports the current share intent, we must use a
         // "probe" intent that is identical to the original, but without the DEFAULT category.
         val probeIntent =
-            Intent(targetIntent).apply {
-                component = fulfillmentActivity
+            Intent(chooserRequestRepository.chooserRequest.value.targetIntent).apply {
+                component = tapShareFulfillmentActivity
                 removeCategory(Intent.CATEGORY_DEFAULT)
             }
+        val currentUser = userInteractor.launchedAsProfile.first().primary.handle
+        val context = createUserContext(currentUser) ?: return null
 
-        return context.packageManager.resolveActivity(probeIntent, 0) != null
+        if (!isComponentEnabled(context.packageManager)) {
+            Log.d(TAG, "Tap share component not enabled, skipping.")
+            return null
+        }
+
+        return context.takeIf { it.packageManager.resolveActivity(probeIntent, 0) != null }
     }
 
     @WorkerThread
-    private fun onNearbyDeviceSelected(
-        packageManager: PackageManager,
-        fulfillmentActivity: ComponentName,
-    ) {
+    private fun onNearbyDeviceSelected(packageManager: PackageManager) {
         // Prepare the final send intent based on the original request.
         // TODO: the target intent we used to build the `probeIntent` in `getValidateUserContext
         //  might be different from the current targetIntent (it has been updated). Fix it.
         val sendIntent = Intent(chooserRequestRepository.chooserRequest.value.targetIntent)
-        sendIntent.component = fulfillmentActivity
+        sendIntent.component = tapShareFulfillmentActivity
 
         val ri = packageManager.resolveActivity(sendIntent, /* flags= */ 0) ?: return
 
@@ -127,6 +119,25 @@ class TapShareController(
         runCatching { context.createPackageContextAsUser(context.packageName, 0, currentUser) }
             .onFailure { Log.e(TAG, "Failed to create user context", it) }
             .getOrNull()
+
+    private fun isComponentEnabled(packageManager: PackageManager): Boolean =
+        runCatching {
+                when (packageManager.getComponentEnabledSetting(tapEventServiceComponent)) {
+                    COMPONENT_ENABLED_STATE_ENABLED -> true
+                    COMPONENT_ENABLED_STATE_DISABLED -> false
+                    COMPONENT_ENABLED_STATE_DEFAULT ->
+                        // If the state is DEFAULT, fall back to the manifest value.
+                        packageManager
+                            .getServiceInfo(
+                                tapEventServiceComponent,
+                                PackageManager.ComponentInfoFlags.of(0L),
+                            )
+                            .isEnabled
+                    else -> false
+                }
+            }
+            .onFailure { Log.e(TAG, "isComponentEnabled failed", it) }
+            .getOrDefault(false)
 
     companion object {
         private const val TAG = "TapShareController"

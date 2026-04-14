@@ -22,31 +22,37 @@ import android.net.Uri
 import android.service.chooser.TapToShareClient
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import java.util.concurrent.Executor
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mock
+import org.mockito.junit.MockitoJUnit
+import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import java.util.concurrent.Executor
+import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class TapEventServiceConnectorTest {
 
-    private val mockUserContext =
-        mock<Context> { on { mainExecutor } doReturn Executor { it.run() } }
-    private val mockClientWrapper = mock<TapToShareClientWrapper>()
-    private val mockInteractor = mock<TapShareComponentsInteractor>()
+    @get:Rule
+    val mockitoRule: MockitoRule = MockitoJUnit.rule()
+
+    @Mock
+    private lateinit var mockUserContext: Context
+    @Mock
+    private lateinit var mockClientWrapper: TapToShareClientWrapper
 
     private val sessionListenerCaptor = argumentCaptor<TapToShareClient.SessionListener>()
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -55,118 +61,97 @@ class TapEventServiceConnectorTest {
     private val testComponent = ComponentName("com.example", "com.example.TapEventService")
     private val testReferrer = Uri.parse("android-app://com.example.app")
 
+    @Before
+    fun setup() {
+        whenever(mockUserContext.mainExecutor).thenReturn(Executor { it.run() })
+    }
+
     @Test
-    fun awaitNearbyDeviceSelection_nullComponent_cancels() =
-        testScope.runTest {
-            mockInteractor.stub { onBlocking { getEventService() } doReturn null }
-            val connector = TapEventServiceConnector(mockInteractor)
-            var exception: Throwable? = null
+    fun awaitNearbyDeviceSelection_nullComponent_cancels() = testScope.runTest {
+        val connector = TapEventServiceConnector(null)
+        var exception: Throwable? = null
+        try {
+            connector.awaitNearbyDeviceSelection(testReferrer, mockUserContext)
+        } catch (e: Throwable) {
+            exception = e
+        }
+
+        assertThat(exception).isInstanceOf(CancellationException::class.java)
+        assertThat(exception).hasMessageThat().isEqualTo("Tap event service component is not specified")
+    }
+
+    @Test
+    fun awaitNearbyDeviceSelection_onDeviceTapped_resumes() = testScope.runTest {
+        val connector = object : TapEventServiceConnector(testComponent) {
+            override fun createClientWrapper(userContext: Context): TapToShareClientWrapper {
+                return mockClientWrapper
+            }
+        }
+
+        val job = launch {
+            connector.awaitNearbyDeviceSelection(testReferrer, mockUserContext)
+        }
+
+        verify(mockClientWrapper).startSession(
+            eq(testComponent), eq(testReferrer), any(), sessionListenerCaptor.capture())
+
+        sessionListenerCaptor.firstValue.onDeviceTapped()
+
+        assertThat(job.isCompleted).isTrue()
+        assertThat(job.isCancelled).isFalse()
+    }
+
+    @Test
+    fun awaitNearbyDeviceSelection_onConnectionFailed_cancels() = testScope.runTest {
+        val connector = object : TapEventServiceConnector(testComponent) {
+            override fun createClientWrapper(userContext: Context): TapToShareClientWrapper {
+                return mockClientWrapper
+            }
+        }
+        var exception: Throwable? = null
+
+        val job = launch {
             try {
                 connector.awaitNearbyDeviceSelection(testReferrer, mockUserContext)
-            } catch (e: Throwable) {
+            } catch (e: CancellationException) {
                 exception = e
             }
-
-            assertThat(exception).isInstanceOf(CancellationException::class.java)
-            assertThat(exception)
-                .hasMessageThat()
-                .isEqualTo("Tap event service component is not specified")
         }
 
-    @Test
-    fun awaitNearbyDeviceSelection_onDeviceTapped_resumes() =
-        testScope.runTest {
-            mockInteractor.stub { onBlocking { getEventService() } doReturn testComponent }
-            val connector =
-                object : TapEventServiceConnector(mockInteractor) {
-                    override fun createClientWrapper(
-                        userContext: Context
-                    ): TapToShareClientWrapper {
-                        return mockClientWrapper
-                    }
-                }
+        verify(mockClientWrapper).startSession(
+            eq(testComponent), eq(testReferrer), any(), sessionListenerCaptor.capture())
 
-            val job = launch { connector.awaitNearbyDeviceSelection(testReferrer, mockUserContext) }
+        val connectionException = RuntimeException("Failed")
+        sessionListenerCaptor.firstValue.onConnectionFailed(connectionException)
 
-            verify(mockClientWrapper)
-                .startSession(
-                    eq(testComponent),
-                    eq(testReferrer),
-                    any(),
-                    sessionListenerCaptor.capture(),
-                )
-
-            sessionListenerCaptor.firstValue.onDeviceTapped()
-
-            assertThat(job.isCompleted).isTrue()
-            assertThat(job.isCancelled).isFalse()
-        }
+        assertThat(job.isCompleted).isTrue()
+        assertThat(exception).isInstanceOf(CancellationException::class.java)
+        assertThat(exception).hasMessageThat().isEqualTo("Connection failed")
+        assertThat(exception?.cause).isEqualTo(connectionException)
+    }
 
     @Test
-    fun awaitNearbyDeviceSelection_onConnectionFailed_cancels() =
-        testScope.runTest {
-            mockInteractor.stub { onBlocking { getEventService() } doReturn testComponent }
-            val connector =
-                object : TapEventServiceConnector(mockInteractor) {
-                    override fun createClientWrapper(
-                        userContext: Context
-                    ): TapToShareClientWrapper {
-                        return mockClientWrapper
-                    }
-                }
-            var exception: Throwable? = null
-
-            val job = launch {
-                try {
-                    connector.awaitNearbyDeviceSelection(testReferrer, mockUserContext)
-                } catch (e: CancellationException) {
-                    exception = e
-                }
+    fun awaitNearbyDeviceSelection_coroutineCancelled_endsSession() = testScope.runTest {
+        val connector = object : TapEventServiceConnector(testComponent) {
+            override fun createClientWrapper(userContext: Context): TapToShareClientWrapper {
+                return mockClientWrapper
             }
-
-            verify(mockClientWrapper)
-                .startSession(
-                    eq(testComponent),
-                    eq(testReferrer),
-                    any(),
-                    sessionListenerCaptor.capture(),
-                )
-
-            val connectionException = RuntimeException("Failed")
-            sessionListenerCaptor.firstValue.onConnectionFailed(connectionException)
-
-            assertThat(job.isCompleted).isTrue()
-            assertThat(exception).isInstanceOf(CancellationException::class.java)
-            assertThat(exception).hasMessageThat().isEqualTo("Connection failed")
-            assertThat(exception?.cause).isEqualTo(connectionException)
         }
 
-    @Test
-    fun awaitNearbyDeviceSelection_coroutineCancelled_endsSession() =
-        testScope.runTest {
-            mockInteractor.stub { onBlocking { getEventService() } doReturn testComponent }
-            val connector =
-                object : TapEventServiceConnector(mockInteractor) {
-                    override fun createClientWrapper(
-                        userContext: Context
-                    ): TapToShareClientWrapper {
-                        return mockClientWrapper
-                    }
-                }
-
-            val job = launch { connector.awaitNearbyDeviceSelection(testReferrer, mockUserContext) }
-
-            verify(mockClientWrapper)
-                .startSession(eq(testComponent), eq(testReferrer), any(), any())
-
-            job.cancel()
-
-            verify(mockClientWrapper).endSession()
+        val job = launch {
+            connector.awaitNearbyDeviceSelection(testReferrer, mockUserContext)
         }
+
+        verify(mockClientWrapper).startSession(eq(testComponent), eq(testReferrer), any(), any())
+
+        job.cancel()
+
+        verify(mockClientWrapper).endSession()
+    }
 
     @Test
     fun createClientWrapper_returnsDefaultWrapper() {
-        val connector = TapEventServiceConnector(mockInteractor)
+        val connector = TapEventServiceConnector(testComponent)
 
         val clientWrapper = connector.createClientWrapper(mockUserContext)
 
