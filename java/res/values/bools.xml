@@ -17,4 +17,5 @@
 <resources>
     <!-- whether to show the chooser grid preview at the top -->
     <bool name="show_preview_at_top">false</bool>
+    <bool name="is_tall_screen">false</bool>
 </resources>

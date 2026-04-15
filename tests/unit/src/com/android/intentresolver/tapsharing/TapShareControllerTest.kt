@@ -23,7 +23,6 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
-import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -99,6 +98,7 @@ class TapShareControllerTest {
             }
         }
     private val chooserRequestRepository = ChooserRequestRepository(testRequest, emptyList())
+    private val tapShareNotificationRepo = mock<TapShareNotificationRepository>()
 
     private val testUser = UserHandle.of(0)
     private val userInteractor =
@@ -118,11 +118,6 @@ class TapShareControllerTest {
                     name = tapShareFulfillmentActivity.className
                 }
         }
-    private val serviceInfo =
-        ServiceInfo().apply {
-            enabled = true
-            applicationInfo = ApplicationInfo()
-        }
 
     private val testSubject =
         TapShareController(
@@ -132,6 +127,7 @@ class TapShareControllerTest {
             mockConnector,
             activityModelRepository,
             chooserRequestRepository,
+            tapShareNotificationRepo,
             userInteractor,
         )
 
@@ -237,6 +233,7 @@ class TapShareControllerTest {
         assertThat(tapShareResult.targetIntent.action).isEqualTo(Intent.ACTION_SEND)
         assertThat(tapShareResult.targetIntent.type).isEqualTo("text/plain")
         assertThat(tapShareResult.targetIntent.getStringExtra(Intent.EXTRA_TEXT)).isEqualTo("Hello")
+        verify(tapShareNotificationRepo) { 1 * { lastUsedTimestamp = any() } }
     }
 
     @Test

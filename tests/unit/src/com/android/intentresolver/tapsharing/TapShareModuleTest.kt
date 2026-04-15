@@ -42,6 +42,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
+import org.mockito.kotlin.mock
 
 @RunWith(AndroidJUnit4::class)
 class TapShareModuleTest {
@@ -73,6 +74,7 @@ class TapShareModuleTest {
             launchedFromPackage = "pkg",
         )
     private val chooserRequestRepository = ChooserRequestRepository(testRequest, emptyList())
+    private val notificationRepo = mock<TapShareNotificationRepository>()
     private val testUser = UserHandle.of(0)
     private val userInteractor =
         UserInteractor(
@@ -105,6 +107,7 @@ class TapShareModuleTest {
                 { connector },
                 { activityModelRepository },
                 { chooserRequestRepository },
+                { notificationRepo },
                 { userInteractor },
             )
 
@@ -128,6 +131,7 @@ class TapShareModuleTest {
                 { connector },
                 { activityModelRepository },
                 { chooserRequestRepository },
+                { notificationRepo },
                 { userInteractor },
             )
 
