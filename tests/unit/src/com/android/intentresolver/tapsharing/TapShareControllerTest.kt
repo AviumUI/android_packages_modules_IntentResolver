@@ -35,6 +35,7 @@ import com.android.intentresolver.domain.interactor.UserInteractor
 import com.android.intentresolver.shared.model.ActivityModel
 import com.android.intentresolver.shared.model.User
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -52,6 +53,7 @@ import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -67,8 +69,10 @@ class TapShareControllerTest {
 
     private val tapShareFulfillmentActivity =
         ComponentName("com.example", "com.example.FulfillmentActivity")
-    private val tapEventServiceComponent =
-        ComponentName("com.example", "com.example.TapEventService")
+    private val componentsInteractor =
+        mock<TapShareComponentsInteractor> {
+            onBlocking { getFulfillmentActivity() } doReturn tapShareFulfillmentActivity
+        }
     private val targetIntent =
         Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -124,8 +128,7 @@ class TapShareControllerTest {
         TapShareController(
             mockContext,
             subjectScope,
-            tapShareFulfillmentActivity,
-            tapEventServiceComponent,
+            componentsInteractor,
             mockConnector,
             activityModelRepository,
             chooserRequestRepository,
@@ -138,78 +141,6 @@ class TapShareControllerTest {
             mockContext
         whenever(mockContext.packageName) doReturn tapShareFulfillmentActivity.packageName
         whenever(mockContext.packageManager) doReturn mockPackageManager
-        whenever(
-            mockPackageManager.getServiceInfo(
-                eq(tapEventServiceComponent),
-                any<PackageManager.ComponentInfoFlags>(),
-            )
-        ) doReturn serviceInfo
-    }
-
-    @Test
-    fun setup_componentNotEnabled_doesNothing() = runTest {
-        // Arrange
-        whenever(mockPackageManager.getComponentEnabledSetting(tapEventServiceComponent))
-            .doReturn(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
-        serviceInfo.enabled = false
-
-        // Act
-        subjectScope.testScheduler.runCurrent()
-
-        // Assert
-        verify(mockConnector, never()).awaitNearbyDeviceSelection(any(), any())
-    }
-
-    @Test
-    fun setup_componentExplicitlyEnabled_awaitsDeviceSelection() = runTest {
-        // Arrange
-        whenever(mockPackageManager.getComponentEnabledSetting(tapEventServiceComponent))
-            .doReturn(PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-        whenever(mockConnector.awaitNearbyDeviceSelection(any(), any())) doReturn Unit
-        whenever(
-            mockPackageManager.resolveActivity(
-                argThat { intent ->
-                    intent != null && intent.component == tapShareFulfillmentActivity
-                },
-                eq(0),
-            )
-        ) doReturn resolveInfo
-
-        // Act
-        subjectScope.testScheduler.runCurrent()
-
-        // Assert
-        verify(mockConnector).awaitNearbyDeviceSelection(eq(referrer), eq(mockContext))
-    }
-
-    @Test
-    fun setup_componentExplicitlyDisabled_doesNothing() = runTest {
-        // Arrange
-        whenever(mockPackageManager.getComponentEnabledSetting(tapEventServiceComponent))
-            .doReturn(PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
-
-        // Act
-        subjectScope.testScheduler.runCurrent()
-
-        // Assert
-        verify(mockConnector, never()).awaitNearbyDeviceSelection(any(), any())
-    }
-
-    @Test
-    fun setup_getServiceInfoFails_doesNothing() = runTest {
-        // Arrange
-        whenever(
-            mockPackageManager.getServiceInfo(
-                eq(tapEventServiceComponent),
-                any<PackageManager.ComponentInfoFlags>(),
-            )
-        ) doThrow PackageManager.NameNotFoundException()
-
-        // Act
-        subjectScope.testScheduler.runCurrent()
-
-        // Assert
-        verify(mockConnector, never()).awaitNearbyDeviceSelection(any(), any())
     }
 
     @Test
@@ -306,5 +237,20 @@ class TapShareControllerTest {
         assertThat(tapShareResult.targetIntent.action).isEqualTo(Intent.ACTION_SEND)
         assertThat(tapShareResult.targetIntent.type).isEqualTo("text/plain")
         assertThat(tapShareResult.targetIntent.getStringExtra(Intent.EXTRA_TEXT)).isEqualTo("Hello")
+    }
+
+    @Test
+    fun setup_awaitNearbyDeviceSelectionCancels_doesNotEmit() = runTest {
+        mockConnector.stub {
+            onBlocking { awaitNearbyDeviceSelection(any(), any()) } doThrow CancellationException()
+        }
+        val tapShareResults = mutableListOf<TapShareSelectionResult>()
+
+        val job = launch { testSubject.nearbyDeviceSelection.toList(tapShareResults) }
+        subjectScope.testScheduler.runCurrent()
+        testScheduler.runCurrent()
+        job.cancel()
+
+        assertThat(tapShareResults).isEmpty()
     }
 }
