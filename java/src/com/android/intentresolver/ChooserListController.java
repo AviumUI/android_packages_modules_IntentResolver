@@ -30,6 +30,7 @@ import androidx.annotation.WorkerThread;
 
 import com.android.intentresolver.data.model.ChooserRequest;
 import com.android.intentresolver.model.AbstractResolverComparator;
+import com.android.internal.app.IntentForwarderActivity;
 
 import java.util.List;
 

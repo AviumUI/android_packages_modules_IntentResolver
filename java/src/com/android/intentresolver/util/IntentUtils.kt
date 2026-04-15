@@ -23,7 +23,7 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.IPackageManager
 import android.os.UserHandle
-import com.android.intentresolver.IntentForwarderActivity
+import com.android.internal.app.IntentForwarderActivity
 
 @JvmOverloads
 fun prepareCrossProfileIntents(
