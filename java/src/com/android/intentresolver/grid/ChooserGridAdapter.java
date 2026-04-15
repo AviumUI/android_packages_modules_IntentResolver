@@ -341,7 +341,7 @@ public final class ChooserGridAdapter
 
         if (end == start && mChooserListAdapter.getItem(start).isEmptyTargetInfo()) {
             final TextView textView = viewGroup.findViewById(
-                    com.android.internal.R.id.chooser_row_text_option);
+                    R.id.chooser_row_text_option);
 
             if (textView.getVisibility() != View.VISIBLE) {
                 textView.setAlpha(0.0f);

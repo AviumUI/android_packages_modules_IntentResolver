@@ -599,7 +599,7 @@
     <issue
         id="MissingInflatedId"
         message="`@layout/chooser_dialog` does not contain a declaration with id `title`"
-        errorLine1="        TextView title = v.findViewById(com.android.internal.R.id.title);"
+        errorLine1="        TextView title = v.findViewById(android.R.id.title);"
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="packages/modules/IntentResolver/java/src/com/android/intentresolver/ChooserTargetActionsDialogFragment.java"
@@ -610,7 +610,7 @@
     <issue
         id="MissingInflatedId"
         message="`@layout/chooser_dialog` does not contain a declaration with id `icon`"
-        errorLine1="        ImageView icon = v.findViewById(com.android.internal.R.id.icon);"
+        errorLine1="        ImageView icon = v.findViewById(android.R.id.icon);"
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="packages/modules/IntentResolver/java/src/com/android/intentresolver/ChooserTargetActionsDialogFragment.java"
@@ -2380,7 +2380,7 @@
 
     <issue
         id="RelativeOverlap"
-        message="`@androidprv:id/button_open` can overlap `@androidprv:id/use_same_profile_browser` if @string/activity_resolver_use_once, @string/whichViewApplicationLabel grow due to localized text expansion"
+        message="`@id/button_open` can overlap `@id/use_same_profile_browser` if @string/activity_resolver_use_once, @string/whichViewApplicationLabel grow due to localized text expansion"
         errorLine1="            &lt;Button"
         errorLine2="             ~~~~~~">
         <location

@@ -16,6 +16,7 @@
 
 package com.android.intentresolver
 
+import android.R
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -34,7 +35,6 @@ import com.android.intentresolver.chooser.TargetInfo
 import com.android.intentresolver.icons.TargetDataLoader
 import com.android.intentresolver.logging.EventLogImpl
 import com.android.intentresolver.widget.BadgeTextView
-import com.android.internal.R
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test

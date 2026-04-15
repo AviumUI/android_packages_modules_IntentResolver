@@ -273,7 +273,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
     @Override
     protected final void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        ViewPager viewPager = findViewById(com.android.internal.R.id.profile_pager);
+        ViewPager viewPager = findViewById(R.id.profile_pager);
         if (viewPager != null) {
             outState.putInt(LAST_SHOWN_TAB_KEY, viewPager.getCurrentItem());
         }
@@ -374,7 +374,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
 
         mRegistered = true;
 
-        final ResolverDrawerLayout rdl = findViewById(com.android.internal.R.id.contentPanel);
+        final ResolverDrawerLayout rdl = findViewById(R.id.contentPanel);
         if (rdl != null) {
             rdl.setOnDismissedListener(new ResolverDrawerLayout.OnDismissedListener() {
                 @Override
@@ -409,7 +409,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         if (savedInstanceState != null) {
             // onRestoreInstanceState
             resetButtonBar();
-            ViewPager viewPager = findViewById(com.android.internal.R.id.profile_pager);
+            ViewPager viewPager = findViewById(R.id.profile_pager);
             if (viewPager != null) {
                 viewPager.setCurrentItem(savedInstanceState.getInt(LAST_SHOWN_TAB_KEY));
             }
@@ -456,7 +456,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
     protected boolean shouldAddFooterView() {
         if (useLayoutWithDefault()) return true;
 
-        View buttonBar = findViewById(com.android.internal.R.id.button_bar);
+        View buttonBar = findViewById(R.id.button_bar);
         return buttonBar == null || buttonBar.getVisibility() == View.GONE;
     }
 
@@ -482,7 +482,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         resetButtonBar();
 
         if (shouldUseMiniResolver()) {
-            View buttonContainer = findViewById(com.android.internal.R.id.button_bar_container);
+            View buttonContainer = findViewById(R.id.button_bar_container);
             buttonContainer.setPadding(0, 0, 0, mSystemWindowInsets.bottom
                     + getResources().getDimensionPixelOffset(R.dimen.resolver_button_bar_spacing));
         }
@@ -523,7 +523,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                 ? currentListAdapter.getFilteredPosition()
                 : listView.getCheckedItemPosition();
         boolean hasIndexBeenFiltered = !currentListAdapter.hasFilteredItem();
-        startSelected(which, id == com.android.internal.R.id.button_always, hasIndexBeenFiltered);
+        startSelected(which, id == R.id.button_always, hasIndexBeenFiltered);
     }
 
     public void startSelected(int which, boolean always, boolean hasIndexBeenFiltered) {
@@ -565,7 +565,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         final ItemClickListener listener = new ItemClickListener();
         setupAdapterListView((ListView) mMultiProfilePagerAdapter.getActiveAdapterView(), listener);
         if (mProfiles.getWorkProfilePresent()) {
-            final ResolverDrawerLayout rdl = findViewById(com.android.internal.R.id.contentPanel);
+            final ResolverDrawerLayout rdl = findViewById(R.id.contentPanel);
             if (rdl != null) {
                 rdl.setMaxCollapsedHeight(getResources()
                         .getDimensionPixelSize(useLayoutWithDefault()
@@ -797,7 +797,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
     public void addUseDifferentAppLabelIfNecessary(ResolverListAdapter adapter) {
         final boolean useHeader = adapter.hasFilteredItem();
         if (useHeader) {
-            FrameLayout stub = findViewById(com.android.internal.R.id.stub);
+            FrameLayout stub = findViewById(R.id.stub);
             stub.setVisibility(View.VISIBLE);
             TextView textView = (TextView) LayoutInflater.from(this).inflate(
                     R.layout.resolver_different_item_header, null, false);
@@ -809,14 +809,14 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
     }
 
     protected void resetButtonBar() {
-        final ViewGroup buttonLayout = findViewById(com.android.internal.R.id.button_bar);
+        final ViewGroup buttonLayout = findViewById(R.id.button_bar);
         if (buttonLayout == null) {
             Log.e(TAG, "Layout unexpectedly does not have a button bar");
             return;
         }
         ResolverListAdapter activeListAdapter =
                 mMultiProfilePagerAdapter.getActiveListAdapter();
-        View buttonBarDivider = findViewById(com.android.internal.R.id.resolver_button_bar_divider);
+        View buttonBarDivider = findViewById(R.id.resolver_button_bar_divider);
         if (!useLayoutWithDefault()) {
             int inset = mSystemWindowInsets != null ? mSystemWindowInsets.bottom : 0;
             buttonLayout.setPadding(buttonLayout.getPaddingLeft(), buttonLayout.getPaddingTop(),
@@ -839,8 +839,8 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         buttonLayout.setVisibility(View.VISIBLE);
         setButtonBarIgnoreOffset(/* ignoreOffset */ true);
 
-        mOnceButton = (Button) buttonLayout.findViewById(com.android.internal.R.id.button_once);
-        mAlwaysButton = (Button) buttonLayout.findViewById(com.android.internal.R.id.button_always);
+        mOnceButton = (Button) buttonLayout.findViewById(R.id.button_once);
+        mAlwaysButton = (Button) buttonLayout.findViewById(R.id.button_always);
 
         resetAlwaysOrOnceButtonBar();
     }
@@ -1053,13 +1053,13 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
     }
 
     private void updateIntentPickerPaddings() {
-        View titleCont = findViewById(com.android.internal.R.id.title_container);
+        View titleCont = findViewById(R.id.title_container);
         titleCont.setPadding(
                 titleCont.getPaddingLeft(),
                 titleCont.getPaddingTop(),
                 titleCont.getPaddingRight(),
                 getResources().getDimensionPixelSize(R.dimen.resolver_title_padding_bottom));
-        View buttonBar = findViewById(com.android.internal.R.id.button_bar);
+        View buttonBar = findViewById(R.id.button_bar);
         buttonBar.setPadding(
                 buttonBar.getPaddingLeft(),
                 getResources().getDimensionPixelSize(R.dimen.resolver_button_bar_spacing),
@@ -1304,7 +1304,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         }
         setContentView(mLayoutId);
         mMultiProfilePagerAdapter.setupViewPager(
-                findViewById(com.android.internal.R.id.profile_pager));
+                findViewById(R.id.profile_pager));
         boolean result = postRebuildList(rebuildCompleted);
         Trace.endSection();
         return result;
@@ -1349,23 +1349,23 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                     }
                 });
 
-        ((TextView) findViewById(com.android.internal.R.id.open_cross_profile)).setText(
+        ((TextView) findViewById(R.id.open_cross_profile)).setText(
                 getResources().getString(
                         inWorkProfile
                                 ? R.string.miniresolver_open_in_personal
                                 : R.string.miniresolver_open_in_work,
                         getOrLoadDisplayLabel(otherProfileResolveInfo)));
-        ((Button) findViewById(com.android.internal.R.id.use_same_profile_browser)).setText(
+        ((Button) findViewById(R.id.use_same_profile_browser)).setText(
                 inWorkProfile ? R.string.miniresolver_use_work_browser
                         : R.string.miniresolver_use_personal_browser);
 
-        findViewById(com.android.internal.R.id.use_same_profile_browser).setOnClickListener(
+        findViewById(R.id.use_same_profile_browser).setOnClickListener(
                 v -> {
                     safelyStartActivity(sameProfileResolveInfo);
                     finish();
                 });
 
-        findViewById(com.android.internal.R.id.button_open).setOnClickListener(v -> {
+        findViewById(R.id.button_open).setOnClickListener(v -> {
             Intent intent = otherProfileResolveInfo.getResolvedIntent();
             safelyStartActivityAsUser(otherProfileResolveInfo, inactiveAdapter.getUserHandle());
             finish();
@@ -1619,7 +1619,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
     }
 
     private void maybeHideDivider() {
-        final View divider = findViewById(com.android.internal.R.id.divider);
+        final View divider = findViewById(R.id.divider);
         if (divider == null) {
             return;
         }
@@ -1645,7 +1645,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
      * the screen.
      */
     private void setButtonBarIgnoreOffset(boolean ignoreOffset) {
-        View buttonBarContainer = findViewById(com.android.internal.R.id.button_bar_container);
+        View buttonBarContainer = findViewById(R.id.button_bar_container);
         if (buttonBarContainer != null) {
             ResolverDrawerLayout.LayoutParams layoutParams =
                     (ResolverDrawerLayout.LayoutParams) buttonBarContainer.getLayoutParams();
@@ -1785,15 +1785,15 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
     private void setupProfileTabs() {
         maybeHideDivider();
 
-        TabHost tabHost = findViewById(com.android.internal.R.id.profile_tabhost);
-        ViewPager viewPager = findViewById(com.android.internal.R.id.profile_pager);
+        TabHost tabHost = findViewById(R.id.profile_tabhost);
+        ViewPager viewPager = findViewById(R.id.profile_pager);
 
         mMultiProfilePagerAdapter.setupProfileTabs(
                 getLayoutInflater(),
                 tabHost,
                 viewPager,
                 R.layout.resolver_profile_tab_button,
-                com.android.internal.R.id.profile_pager,
+                R.id.profile_pager,
                 () -> onProfileTabSelected(viewPager.getCurrentItem()),
                 new OnProfileSelectedListener() {
                     @Override
