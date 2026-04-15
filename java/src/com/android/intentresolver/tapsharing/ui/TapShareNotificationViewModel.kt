@@ -85,7 +85,11 @@ constructor(
     }
 
     fun onHowToClicked() {
-        interactor.onDismissed()
+        interactor.onHowToClicked()
+    }
+
+    fun onShown() {
+        interactor.onShown()
     }
 
     companion object {

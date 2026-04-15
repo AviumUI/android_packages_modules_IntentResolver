@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -44,6 +45,7 @@ constructor(private val activity: Activity, private val viewModel: TapShareNotif
                 val educationActivityIntent by
                     viewModel.educationActivityIntent.collectAsStateWithLifecycle(null)
                 if (educationActivityIntent != null) {
+                    SideEffect { viewModel.onShown() }
                     val currentActivity = LocalActivity.current
                     MaterialTheme(
                         colorScheme =

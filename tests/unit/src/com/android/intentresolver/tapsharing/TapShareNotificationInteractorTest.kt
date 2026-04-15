@@ -22,6 +22,7 @@ import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.intentresolver.Flags.FLAG_TAP_TO_SHARE_NOTIFICATION
+import com.android.intentresolver.logging.EventLog
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
@@ -33,7 +34,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -41,6 +45,7 @@ import org.mockito.kotlin.stub
 class TapShareNotificationInteractorTest {
     @get:Rule val flagRule = SetFlagsRule()
 
+    private val mockEventLog = mock<EventLog>()
     private val mockRepository =
         mock<TapShareNotificationRepository>() {
             on { lastDismissedTimestamp } doReturn -1
@@ -65,6 +70,7 @@ class TapShareNotificationInteractorTest {
                 StandardTestDispatcher(testScheduler),
                 componentsInteractor,
                 mockRepository,
+                mockEventLog,
             )
         testScheduler.runCurrent()
 
@@ -82,6 +88,7 @@ class TapShareNotificationInteractorTest {
                 StandardTestDispatcher(testScheduler),
                 componentsInteractor,
                 mockRepository,
+                mockEventLog,
             )
         testScheduler.runCurrent()
 
@@ -99,6 +106,7 @@ class TapShareNotificationInteractorTest {
                 StandardTestDispatcher(testScheduler),
                 componentsInteractor,
                 mockRepository,
+                mockEventLog,
             )
         testScheduler.runCurrent()
 
@@ -117,10 +125,66 @@ class TapShareNotificationInteractorTest {
                 StandardTestDispatcher(testScheduler),
                 componentsInteractor,
                 mockRepository,
+                mockEventLog,
             )
         testScheduler.runCurrent()
 
         val states = testSubject.isServiceEnabled.take(1).toList()
         assertThat(states).containsExactly(false)
+    }
+
+    @Test
+    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    fun onDismissed_logsEvent() = runTest {
+        val testSubject =
+            TapShareNotificationInteractor(
+                backgroundScope,
+                StandardTestDispatcher(testScheduler),
+                componentsInteractor,
+                mockRepository,
+                mockEventLog,
+            )
+        testScheduler.runCurrent()
+
+        testSubject.onDismissed()
+
+        verify(mockEventLog).logTapShareNotificationDismissed()
+    }
+
+    @Test
+    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    fun onHowToClicked_doesNotLogEvent() = runTest {
+        val testSubject =
+            TapShareNotificationInteractor(
+                backgroundScope,
+                StandardTestDispatcher(testScheduler),
+                componentsInteractor,
+                mockRepository,
+                mockEventLog,
+            )
+        testScheduler.runCurrent()
+
+        testSubject.onHowToClicked()
+
+        verify(mockEventLog, never()).logTapShareNotificationDismissed()
+    }
+
+    @Test
+    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    fun onShown_logsEventOnlyOnce() = runTest {
+        val testSubject =
+            TapShareNotificationInteractor(
+                backgroundScope,
+                StandardTestDispatcher(testScheduler),
+                componentsInteractor,
+                mockRepository,
+                mockEventLog,
+            )
+        testScheduler.runCurrent()
+
+        testSubject.onShown()
+        testSubject.onShown()
+
+        verify(mockEventLog, times(1)).logTapShareNotificationShown()
     }
 }
