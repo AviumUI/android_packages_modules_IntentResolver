@@ -31,16 +31,17 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 /**
  * A wrapper for [TapToShareClient] to facilitate testing.
  *
- * [TapToShareClient] is a final class, which makes it difficult to mock in unit tests. This
- * wrapper interface can be easily mocked.
+ * [TapToShareClient] is a final class, which makes it difficult to mock in unit tests. This wrapper
+ * interface can be easily mocked.
  */
 interface TapToShareClientWrapper {
     fun startSession(
         component: ComponentName,
         referrer: Uri?,
         executor: Executor,
-        listener: TapToShareClient.SessionListener
+        listener: TapToShareClient.SessionListener,
     )
+
     fun endSession()
 }
 
@@ -55,7 +56,7 @@ class DefaultTapToShareClientWrapper(private val context: Context) : TapToShareC
         component: ComponentName,
         referrer: Uri?,
         executor: Executor,
-        listener: TapToShareClient.SessionListener
+        listener: TapToShareClient.SessionListener,
     ) {
         client.startSession(component, referrer, executor, listener)
     }
@@ -65,46 +66,42 @@ class DefaultTapToShareClientWrapper(private val context: Context) : TapToShareC
     }
 }
 
-/**
- * Manages the connection to the tap event service.
- */
+/** Manages the connection to the tap event service. */
 @OpenForTesting
-open class TapEventServiceConnector @Inject constructor(
-    @param:TapEventService private val component: ComponentName?
-) {
+open class TapEventServiceConnector
+@Inject
+constructor(private val interactor: TapShareComponentsInteractor) {
     @OpenForTesting
-    open suspend fun awaitNearbyDeviceSelection(
-        referrer: Uri?,
-        userContext: Context
-    ): Unit = suspendCancellableCoroutine { continuation ->
-        val component = component ?: run {
-            continuation.cancel(
-                CancellationException("Tap event service component is not specified")
-            )
-            return@suspendCancellableCoroutine
-        }
+    open suspend fun awaitNearbyDeviceSelection(referrer: Uri?, userContext: Context) {
+        val component =
+            interactor.getEventService()
+                ?: throw CancellationException("Tap event service component is not specified")
 
-        val client = createClientWrapper(userContext)
+        return suspendCancellableCoroutine { continuation ->
+            val client = createClientWrapper(userContext)
 
-        val listener = object : TapToShareClient.SessionListener {
-            override fun onDeviceTapped() {
-                Log.d(TAG, "onDeviceTapped called")
+            val listener =
+                object : TapToShareClient.SessionListener {
+                    override fun onDeviceTapped() {
+                        Log.d(TAG, "onDeviceTapped called")
+                        client.endSession()
+                        continuation.takeIf { it.isActive }?.resume(Unit)
+                    }
+
+                    override fun onConnectionFailed(e: Exception) {
+                        Log.e(TAG, "Tap event service connection failed", e)
+                        continuation
+                            .takeIf { it.isActive }
+                            ?.cancel(CancellationException("Connection failed", e))
+                    }
+                }
+
+            client.startSession(component, referrer, userContext.mainExecutor, listener)
+
+            continuation.invokeOnCancellation {
+                Log.d(TAG, "Cancelling tap event service connection due to cancellation")
                 client.endSession()
-                continuation.takeIf { it.isActive }?.resume(Unit)
             }
-
-            override fun onConnectionFailed(e: Exception) {
-                Log.e(TAG, "Tap event service connection failed", e)
-                continuation.takeIf { it.isActive }
-                    ?.cancel(CancellationException("Connection failed", e))
-            }
-        }
-
-        client.startSession(component, referrer, userContext.mainExecutor, listener)
-
-        continuation.invokeOnCancellation {
-            Log.d(TAG, "Cancelling tap event service connection due to cancellation")
-            client.endSession()
         }
     }
 
