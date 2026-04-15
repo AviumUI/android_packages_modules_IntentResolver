@@ -51,12 +51,6 @@ object ConcurrencyModule {
 
     @Provides
     @Singleton
-    @Background
-    fun backgroundCoroutineScope(@Background backgroundDispatcher: CoroutineDispatcher) =
-        CoroutineScope(SupervisorJob() + backgroundDispatcher)
-
-    @Provides
-    @Singleton
     @Broadcast
     fun provideBroadcastLooper(): Looper {
         val thread = HandlerThread("BroadcastReceiver", Process.THREAD_PRIORITY_BACKGROUND)
