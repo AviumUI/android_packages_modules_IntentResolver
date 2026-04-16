@@ -58,6 +58,7 @@ class TapShareController(
     private val connector: TapEventServiceConnector,
     private val activityModelRepository: ActivityModelRepository,
     private val chooserRequestRepository: ChooserRequestRepository,
+    private val tapShareNotificationRepo: TapShareNotificationRepository,
     private val userInteractor: UserInteractor,
 ) : ITapShareController {
     private val _nearbyDeviceSelection = MutableStateFlow<TapShareSelectionResult?>(null)
@@ -121,6 +122,7 @@ class TapShareController(
         val ri = packageManager.resolveActivity(sendIntent, /* flags= */ 0) ?: return
 
         _nearbyDeviceSelection.tryEmit(TapShareSelectionResult(ri, sendIntent))
+        tapShareNotificationRepo.lastUsedTimestamp = System.currentTimeMillis()
     }
 
     private fun createUserContext(currentUser: UserHandle): Context? =

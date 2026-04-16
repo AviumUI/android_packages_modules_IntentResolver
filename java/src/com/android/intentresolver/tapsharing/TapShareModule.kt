@@ -47,6 +47,7 @@ object TapShareModule {
         connector: Lazy<TapEventServiceConnector>,
         activityModelRepository: Lazy<ActivityModelRepository>,
         chooserRequestRepository: Lazy<ChooserRequestRepository>,
+        tapShareNotificationRepo: Lazy<TapShareNotificationRepository>,
         userInteractor: Lazy<UserInteractor>,
     ): ITapShareController =
         if (!tapToShare()) {
@@ -59,6 +60,7 @@ object TapShareModule {
                 connector.get(),
                 activityModelRepository.get(),
                 chooserRequestRepository.get(),
+                tapShareNotificationRepo.get(),
                 userInteractor.get(),
             )
         }
