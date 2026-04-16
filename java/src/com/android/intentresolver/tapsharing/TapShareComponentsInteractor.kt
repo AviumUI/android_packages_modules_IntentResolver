@@ -41,9 +41,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-// TODO: make it a private API as the other component keys
-private const val TAP_SHARE_EDUCATION_ACTIVITY_COMPONENT = "tap_share_education_activity_component"
-
 /** Resolves and caches the TapShare components once, lazily. */
 @OpenForTesting
 @ActivityRetainedScoped
@@ -58,11 +55,9 @@ constructor(
 ) {
     private val eventServiceDeferred = CompletableDeferred<ComponentName?>()
     private val fulfillmentActivityDeferred = CompletableDeferred<ComponentName?>()
-    private val educationActivityDeferred = CompletableDeferred<ComponentName?>()
 
     private val eventServiceMutex = Mutex()
     private val fulfillmentActivityMutex = Mutex()
-    private val educationActivityMutex = Mutex()
 
     @OpenForTesting
     open suspend fun getEventService(): ComponentName? {
@@ -84,17 +79,6 @@ constructor(
             ::validateActivity,
         )
         return fulfillmentActivityDeferred.await()
-    }
-
-    @OpenForTesting
-    open suspend fun getEducationActivity(): ComponentName? {
-        readAndValidateComponentName(
-            educationActivityDeferred,
-            educationActivityMutex,
-            TAP_SHARE_EDUCATION_ACTIVITY_COMPONENT,
-            ::validateActivity,
-        )
-        return educationActivityDeferred.await()
     }
 
     private fun readAndValidateComponentName(

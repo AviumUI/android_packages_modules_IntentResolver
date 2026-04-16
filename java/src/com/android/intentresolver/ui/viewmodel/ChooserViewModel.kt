@@ -72,7 +72,7 @@ constructor(
     val imageLoader: ImageLoader,
     private val interactiveSessionInteractorLazy: Lazy<InteractiveSessionInteractor>,
     private val selectionRepository: Lazy<ChooserSelectionRepository>,
-    val tapShareController: ITapShareController,
+    val tapToShareController: ITapShareController,
 ) : ViewModel() {
 
     /** Parcelable-only references provided from the creating Activity */

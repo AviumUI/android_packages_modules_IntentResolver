@@ -27,7 +27,6 @@ import static androidx.lifecycle.LifecycleKt.getCoroutineScope;
 
 import static com.android.intentresolver.ChooserActionFactory.EDIT_SOURCE;
 import static com.android.intentresolver.Flags.desktopUi;
-import static com.android.intentresolver.Flags.tapToShareNotification;
 import static com.android.intentresolver.ext.CreationExtrasExtKt.replaceDefaultArgs;
 import static com.android.intentresolver.profiles.MultiProfilePagerAdapter.PROFILE_PERSONAL;
 import static com.android.intentresolver.profiles.MultiProfilePagerAdapter.PROFILE_WORK;
@@ -140,7 +139,6 @@ import com.android.intentresolver.shared.model.ActivityModel;
 import com.android.intentresolver.shared.model.Profile;
 import com.android.intentresolver.shortcuts.AppPredictorFactory;
 import com.android.intentresolver.shortcuts.ShortcutLoader;
-import com.android.intentresolver.tapsharing.ui.TapShareNotificationViewFactory;
 import com.android.intentresolver.ui.ActionTitle;
 import com.android.intentresolver.ui.DrawerUiModeController;
 import com.android.intentresolver.ui.ProfilePagerResources;
@@ -160,7 +158,6 @@ import com.android.internal.util.LatencyTracker;
 
 import com.google.common.collect.ImmutableList;
 
-import dagger.Lazy;
 import dagger.hilt.android.AndroidEntryPoint;
 
 import kotlinx.coroutines.CoroutineDispatcher;
@@ -285,7 +282,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     @Inject public ShareResultSenderFactory mShareResultSenderFactory;
     @Inject public ActivityModelRepository mActivityModelRepository;
     @Inject public DrawerUiModeController mDrawerUiModeController;
-    @Inject public Lazy<TapShareNotificationViewFactory> mTapShareNotificationFactory;
 
     private ActivityModel mActivityModel;
     private ChooserRequest mRequest;
@@ -715,10 +711,10 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             updateInteractiveArea();
         }
 
-        if (tapToShare() && tapToShareNotification()) {
+        if (tapToShare()) {
             JavaFlowHelper.collectFirst(
                     getCoroutineScope(getLifecycle()),
-                    mViewModel.getTapShareController().getNearbyDeviceSelection(),
+                    mViewModel.getTapToShareController().getNearbyDeviceSelection(),
                     1,
                     (result) -> {
                         final TargetInfo targetInfo =
@@ -2829,10 +2825,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             if (contentPreviewContainer.getChildCount() == 0) {
                 ViewGroup contentPreviewView = createContentPreviewView(contentPreviewContainer);
                 contentPreviewContainer.addView(contentPreviewView);
-                if (tapToShare() && tapToShareNotification()) {
-                    View notification = mTapShareNotificationFactory.get().create();
-                    contentPreviewContainer.addView(notification);
-                }
                 View divider = getLayoutInflater().inflate(
                         R.layout.preview_divider, contentPreviewContainer, false);
                 contentPreviewContainer.addView(divider);
@@ -2844,6 +2836,9 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     }
 
     private void showStickyContentPreview() {
+        if (isStickyContentPreviewShowing()) {
+            return;
+        }
         ViewGroup contentPreviewContainer = findViewById(com.android.internal.R.id.content_preview_container);
         contentPreviewContainer.setVisibility(View.VISIBLE);
     }
@@ -2854,6 +2849,9 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     }
 
     private void hideStickyContentPreview() {
+        if (!isStickyContentPreviewShowing()) {
+            return;
+        }
         ViewGroup contentPreviewContainer = findViewById(com.android.internal.R.id.content_preview_container);
         contentPreviewContainer.setVisibility(View.GONE);
     }
