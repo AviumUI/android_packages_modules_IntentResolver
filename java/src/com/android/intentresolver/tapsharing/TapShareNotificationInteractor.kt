@@ -16,7 +16,7 @@
 
 package com.android.intentresolver.tapsharing
 
-import com.android.intentresolver.Flags.tapToShareNotification
+import com.android.intentresolver.Flags.tapShareNotification
 import com.android.intentresolver.inject.Background
 import com.android.intentresolver.logging.EventLog
 import dagger.hilt.android.scopes.ActivityRetainedScoped
@@ -50,7 +50,7 @@ constructor(
     private val isShownLogged = AtomicBoolean(false)
 
     init {
-        if (tapToShareNotification()) {
+        if (tapShareNotification()) {
             scope.launch(bgDispatcher) {
                 isDismissed.tryEmit(
                     treatDismissed(repository.lastDismissedTimestamp, repository.lastUsedTimestamp)

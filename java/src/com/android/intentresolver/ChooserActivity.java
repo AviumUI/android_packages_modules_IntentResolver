@@ -27,7 +27,7 @@ import static androidx.lifecycle.LifecycleKt.getCoroutineScope;
 
 import static com.android.intentresolver.ChooserActionFactory.EDIT_SOURCE;
 import static com.android.intentresolver.Flags.desktopUi;
-import static com.android.intentresolver.Flags.tapToShareNotification;
+import static com.android.intentresolver.Flags.tapShareNotification;
 import static com.android.intentresolver.ext.CreationExtrasExtKt.replaceDefaultArgs;
 import static com.android.intentresolver.profiles.MultiProfilePagerAdapter.PROFILE_PERSONAL;
 import static com.android.intentresolver.profiles.MultiProfilePagerAdapter.PROFILE_WORK;
@@ -2829,7 +2829,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             if (contentPreviewContainer.getChildCount() == 0) {
                 ViewGroup contentPreviewView = createContentPreviewView(contentPreviewContainer);
                 contentPreviewContainer.addView(contentPreviewView);
-                if (tapToShare() && tapToShareNotification()) {
+                if (tapToShare() && tapShareNotification()) {
                     View notification = mTapShareNotificationFactory.get().create();
                     contentPreviewContainer.addView(notification);
                 }
