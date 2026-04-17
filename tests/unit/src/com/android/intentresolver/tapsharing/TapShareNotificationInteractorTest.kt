@@ -21,7 +21,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.intentresolver.Flags.FLAG_TAP_TO_SHARE_NOTIFICATION
+import com.android.intentresolver.Flags.FLAG_TAP_SHARE_NOTIFICATION
 import com.android.intentresolver.logging.EventLog
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,7 +62,7 @@ class TapShareNotificationInteractorTest {
         }
 
     @Test
-    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    @EnableFlags(FLAG_TAP_SHARE_NOTIFICATION)
     fun notificationAvailability_neverDismissed_serviceEnabled_isAvailable() = runTest {
         val testSubject =
             TapShareNotificationInteractor(
@@ -79,7 +79,7 @@ class TapShareNotificationInteractorTest {
     }
 
     @Test
-    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    @EnableFlags(FLAG_TAP_SHARE_NOTIFICATION)
     fun notificationAvailability_dismissed_isUnavailable() = runTest {
         mockRepository.stub { on { lastDismissedTimestamp } doReturn 1 }
         val testSubject =
@@ -97,7 +97,7 @@ class TapShareNotificationInteractorTest {
     }
 
     @Test
-    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    @EnableFlags(FLAG_TAP_SHARE_NOTIFICATION)
     fun notificationAvailability_tapShared_isUnavailable() = runTest {
         mockRepository.stub { on { lastUsedTimestamp } doReturn 1 }
         val testSubject =
@@ -115,7 +115,7 @@ class TapShareNotificationInteractorTest {
     }
 
     @Test
-    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    @EnableFlags(FLAG_TAP_SHARE_NOTIFICATION)
     fun notificationAvailability_neverDismissed_componentMissing_isUnavailable() = runTest {
         componentsInteractor.stub { onBlocking { getEducationActivity() } doReturn null }
         mockRepository.stub { on { lastDismissedTimestamp } doReturn -1 }
@@ -134,7 +134,7 @@ class TapShareNotificationInteractorTest {
     }
 
     @Test
-    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    @EnableFlags(FLAG_TAP_SHARE_NOTIFICATION)
     fun onDismissed_logsEvent() = runTest {
         val testSubject =
             TapShareNotificationInteractor(
@@ -152,7 +152,7 @@ class TapShareNotificationInteractorTest {
     }
 
     @Test
-    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    @EnableFlags(FLAG_TAP_SHARE_NOTIFICATION)
     fun onHowToClicked_doesNotLogEvent() = runTest {
         val testSubject =
             TapShareNotificationInteractor(
@@ -170,7 +170,7 @@ class TapShareNotificationInteractorTest {
     }
 
     @Test
-    @EnableFlags(FLAG_TAP_TO_SHARE_NOTIFICATION)
+    @EnableFlags(FLAG_TAP_SHARE_NOTIFICATION)
     fun onShown_logsEventOnlyOnce() = runTest {
         val testSubject =
             TapShareNotificationInteractor(

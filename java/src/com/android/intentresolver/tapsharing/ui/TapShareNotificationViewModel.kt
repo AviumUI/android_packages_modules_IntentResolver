@@ -19,7 +19,7 @@ package com.android.intentresolver.tapsharing.ui
 import android.app.Activity
 import android.content.Intent
 import android.util.Log
-import com.android.intentresolver.Flags.tapToShareNotification
+import com.android.intentresolver.Flags.tapShareNotification
 import com.android.intentresolver.inject.ActivityOwned
 import com.android.intentresolver.tapsharing.TapShareComponentsInteractor
 import com.android.intentresolver.tapsharing.TapShareNotificationInteractor
@@ -51,7 +51,7 @@ constructor(
         get() = _educationActivityIntent
 
     init {
-        if (tapToShareNotification() && isTallScreen) {
+        if (tapShareNotification() && isTallScreen) {
             scope.launch {
                 interactor.isServiceEnabled
                     .map {

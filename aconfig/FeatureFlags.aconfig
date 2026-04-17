@@ -30,7 +30,7 @@ flag {
 }
 
 flag {
-  name: "tap_to_share_notification"
+  name: "tap_share_notification"
   namespace: "intentresolver"
   description: "Whether to show Tap-to-Share education notification."
   bug: "461778971"
