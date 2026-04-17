@@ -41,7 +41,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -129,7 +128,6 @@ class ShortcutLoaderTest {
             verify(callback, times(1)).accept(resultCaptor.capture())
 
             val result = resultCaptor.firstValue
-            assertTrue("An app predictor result is expected", result.isFromAppPredictor)
             assertArrayEquals(
                 "Wrong input app targets in the result",
                 appTargets,
@@ -183,7 +181,6 @@ class ShortcutLoaderTest {
             verify(callback, times(1)).accept(resultCaptor.capture())
 
             val result = resultCaptor.firstValue
-            assertFalse("An ShortcutManager result is expected", result.isFromAppPredictor)
             assertArrayEquals(
                 "Wrong input app targets in the result",
                 appTargets,
@@ -242,7 +239,6 @@ class ShortcutLoaderTest {
             verify(callback, times(1)).accept(resultCaptor.capture())
 
             val result = resultCaptor.firstValue
-            assertFalse("An ShortcutManager result is expected", result.isFromAppPredictor)
             assertArrayEquals(
                 "Wrong input app targets in the result",
                 appTargets,
@@ -299,7 +295,6 @@ class ShortcutLoaderTest {
             verify(callback, times(1)).accept(resultCaptor.capture())
 
             val result = resultCaptor.firstValue
-            assertFalse("An ShortcutManager result is expected", result.isFromAppPredictor)
             assertArrayEquals(
                 "Wrong input app targets in the result",
                 appTargets,
@@ -394,9 +389,6 @@ class ShortcutLoaderTest {
             scheduler.advanceTimeBy(ShortcutLoader.APP_PREDICTOR_RESPONSE_TIMEOUT_MS)
             verify(callback, times(1)).accept(resultCaptor.capture())
             val result = resultCaptor.firstValue
-            assertWithMessage("An ShortcutManager result is expected")
-                .that(result.isFromAppPredictor)
-                .isFalse()
             assertWithMessage("Wrong input app targets in the result")
                 .that(appTargets)
                 .asList()
@@ -527,9 +519,6 @@ class ShortcutLoaderTest {
             verify(callback, times(1)).accept(resultCaptor.capture())
 
             val result = resultCaptor.firstValue
-            assertWithMessage("A ShortcutManager result is expected")
-                .that(result.isFromAppPredictor)
-                .isFalse()
             assertArrayEquals(
                 "Wrong input app targets in the result",
                 appTargets,

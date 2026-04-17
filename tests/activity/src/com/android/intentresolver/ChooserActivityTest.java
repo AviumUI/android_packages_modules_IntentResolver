@@ -32,10 +32,6 @@ import static androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibilit
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_CHOOSER_TARGET;
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_DEFAULT;
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE;
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER;
 import static com.android.intentresolver.ChooserListAdapter.CALLER_TARGET_SCORE_BOOST;
 import static com.android.intentresolver.ChooserListAdapter.SHORTCUT_TARGET_SCORE_BOOST;
 import static com.android.intentresolver.MatcherUtils.first;
@@ -269,7 +265,7 @@ public class ChooserActivityTest {
 
     @BindValue
     @PreferredImageEditor
-    final Optional<ComponentName> mPreferredImageEditor = Optional.ofNullable(null);
+    final Optional<ComponentName> mPreferredImageEditor = Optional.empty();
 
     /** Whether an AppPredictionService is available for use. */
     @BindValue
@@ -1090,7 +1086,7 @@ public class ChooserActivityTest {
         ClipDescription clipDescription = clipData.getDescription();
         assertThat("text/plain", is(clipDescription.getMimeType(0)));
 
-        assertEquals(mActivityRule.getActivityResult().getResultCode(), RESULT_OK);
+        assertEquals(RESULT_OK, mActivityRule.getActivityResult().getResultCode());
 
         dismissClipboardUi();
     }
@@ -1779,12 +1775,9 @@ public class ChooserActivityTest {
                         sendIntent);
         final ChooserListAdapter adapter = activity.getAdapter();
 
-        assertThat(adapter.getBaseScore(null, 0), is(CALLER_TARGET_SCORE_BOOST));
-        assertThat(adapter.getBaseScore(testDri, TARGET_TYPE_DEFAULT), is(testBaseScore));
-        assertThat(adapter.getBaseScore(testDri, TARGET_TYPE_CHOOSER_TARGET), is(testBaseScore));
-        assertThat(adapter.getBaseScore(testDri, TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE),
-                is(testBaseScore * SHORTCUT_TARGET_SCORE_BOOST));
-        assertThat(adapter.getBaseScore(testDri, TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER),
+        assertThat(adapter.getBaseScore(null, false), is(CALLER_TARGET_SCORE_BOOST));
+        assertThat(adapter.getBaseScore(testDri, false), is(testBaseScore));
+        assertThat(adapter.getBaseScore(testDri, true),
                 is(testBaseScore * SHORTCUT_TARGET_SCORE_BOOST));
     }
 
@@ -1818,7 +1811,6 @@ public class ChooserActivityTest {
                 is(resolvedComponentInfos.size()));
         List<ChooserTarget> serviceTargets = createDirectShareTargets(1, "");
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -1896,7 +1888,6 @@ public class ChooserActivityTest {
                 1,
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -2050,7 +2041,6 @@ public class ChooserActivityTest {
                 2,
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -2123,7 +2113,6 @@ public class ChooserActivityTest {
                 2,
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -2211,7 +2200,6 @@ public class ChooserActivityTest {
                 appTargets.getValue().length,
                 is(resolvedComponentInfos.size()));
         ShortcutLoader.Result result = new ShortcutLoader.Result(
-                true,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[0],
                 new HashMap<>(),
@@ -2402,7 +2390,7 @@ public class ChooserActivityTest {
                                 "testInfo",
                                 sendIntent),
                         serviceTargets,
-                        TARGET_TYPE_CHOOSER_TARGET,
+                        /*isShortcutResult = */ false,
                         directShareToShortcutInfos,
                         /* directShareToAppTargets */ null)
         );
@@ -2758,7 +2746,6 @@ public class ChooserActivityTest {
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
                 // TODO: test another value as well
-                false,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(
@@ -2829,7 +2816,6 @@ public class ChooserActivityTest {
                 resolvedComponentInfos.get(0).getResolveInfoAt(0).activityInfo.packageName);
         ShortcutLoader.Result result = new ShortcutLoader.Result(
                 // TODO: test another value as well
-                false,
                 appTargets.getValue(),
                 new ShortcutLoader.ShortcutResultInfo[] {
                         new ShortcutLoader.ShortcutResultInfo(

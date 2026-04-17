@@ -255,11 +255,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     private final Map<ChooserTarget, AppTarget> mDirectShareAppTargetCache = new HashMap<>();
     private final Map<ChooserTarget, ShortcutInfo> mDirectShareShortcutInfoCache = new HashMap<>();
 
-    static final int TARGET_TYPE_DEFAULT = 0;
-    static final int TARGET_TYPE_CHOOSER_TARGET = 1;
-    static final int TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER = 2;
-    static final int TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE = 3;
-
     private static final int SCROLL_STATUS_IDLE = 0;
     private static final int SCROLL_STATUS_SCROLLING_VERTICAL = 1;
     private static final int SCROLL_STATUS_SCROLLING_HORIZONTAL = 2;
@@ -1869,7 +1864,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             adapter.addServiceResults(
                     /* origTarget */ null,
                     new ArrayList<>(mRequest.getCallerChooserTargets()),
-                    TARGET_TYPE_DEFAULT,
+                    /*isShortcutResult = */ false,
                     /* directShareShortcutInfoCache */ Collections.emptyMap(),
                     /* directShareAppTargetCache */ Collections.emptyMap());
         }
@@ -2658,9 +2653,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 addedShortcutCount += adapter.addServiceResults(
                         resultInfo.getAppTarget(),
                         resultInfo.getShortcuts(),
-                        result.isFromAppPredictor()
-                                ? TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE
-                                : TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER,
+                        /*isShortcutResult = */ true,
                         mDirectShareShortcutInfoCache,
                         mDirectShareAppTargetCache);
             }
