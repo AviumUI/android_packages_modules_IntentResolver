@@ -18,7 +18,9 @@ package com.android.intentresolver.tapsharing
 
 import com.android.intentresolver.Flags.tapToShareNotification
 import com.android.intentresolver.inject.Background
+import com.android.intentresolver.logging.EventLog
 import dagger.hilt.android.scopes.ActivityRetainedScoped
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -42,8 +44,10 @@ constructor(
     @param:Background private val bgDispatcher: CoroutineDispatcher,
     private val componentsInteractor: TapShareComponentsInteractor,
     private val repository: TapShareNotificationRepository,
+    private val eventLog: EventLog,
 ) {
     private val isDismissed = MutableStateFlow(Tribool.Unknown)
+    private val isShownLogged = AtomicBoolean(false)
 
     init {
         if (tapToShareNotification()) {
@@ -80,6 +84,21 @@ constructor(
             }
 
     fun onDismissed() {
+        eventLog.logTapShareNotificationDismissed()
+        dismiss()
+    }
+
+    fun onHowToClicked() {
+        dismiss()
+    }
+
+    fun onShown() {
+        if (isShownLogged.compareAndSet(false, true)) {
+            eventLog.logTapShareNotificationShown()
+        }
+    }
+
+    private fun dismiss() {
         isDismissed.tryEmit(Tribool.True)
         scope.launch(bgDispatcher) {
             repository.lastDismissedTimestamp = System.currentTimeMillis()

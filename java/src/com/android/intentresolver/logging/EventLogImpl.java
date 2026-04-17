@@ -287,6 +287,16 @@ public class EventLogImpl implements EventLog {
         log(SharesheetStandardEvent.SHARESHEET_PAYLOAD_TOGGLED, mInstanceId);
     }
 
+    @Override
+    public void logTapShareNotificationShown() {
+        log(SharesheetStandardEvent.SHARESHEET_TAP_SHARE_NOTIFICATION_SHOWN, mInstanceId);
+    }
+
+    @Override
+    public void logTapShareNotificationDismissed() {
+        log(SharesheetStandardEvent.SHARESHEET_TAP_SHARE_NOTIFICATION_DISMISSED, mInstanceId);
+    }
+
     /**
      * Logs a UiEventReported event for a given share activity
      * @param event
@@ -395,7 +405,11 @@ public class EventLogImpl implements EventLog {
         @UiEvent(doc = "Sharesheet empty direct share row.")
         SHARESHEET_EMPTY_DIRECT_SHARE_ROW(828),
         @UiEvent(doc = "Shareousel payload item toggled")
-        SHARESHEET_PAYLOAD_TOGGLED(1662);
+        SHARESHEET_PAYLOAD_TOGGLED(1662),
+        @UiEvent(doc = "Tap-to-share notification is shown")
+        SHARESHEET_TAP_SHARE_NOTIFICATION_SHOWN(2720),
+        @UiEvent(doc = "Tap-to-share notification is dismissed")
+        SHARESHEET_TAP_SHARE_NOTIFICATION_DISMISSED(2721);
 
         private final int mId;
         SharesheetStandardEvent(int id) {
