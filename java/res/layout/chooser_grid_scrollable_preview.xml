@@ -27,10 +27,10 @@
     app:useScrollablePreviewNestedFlingLogic="true"
     app:showAtTop="@bool/show_preview_at_top"
     android:maxWidth="@dimen/chooser_width"
-    android:id="@androidprv:id/contentPanel">
+    android:id="@+id/contentPanel">
 
     <RelativeLayout
-        android:id="@androidprv:id/chooser_header"
+        android:id="@+id/chooser_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:layout_alwaysShow="true"
@@ -109,7 +109,7 @@
             android:background="@color/chooser_grid_layout_background">
 
             <LinearLayout
-                android:id="@androidprv:id/content_preview_container"
+                android:id="@+id/content_preview_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -119,7 +119,7 @@
                 android:visibility="gone" />
 
             <TabHost
-                android:id="@androidprv:id/profile_tabhost"
+                android:id="@+id/profile_tabhost"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_alignParentTop="true"
@@ -141,7 +141,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
                         <com.android.intentresolver.ResolverViewPager
-                            android:id="@androidprv:id/profile_pager"
+                            android:id="@+id/profile_pager"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"/>
                     </FrameLayout>

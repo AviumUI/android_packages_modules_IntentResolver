@@ -742,7 +742,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     }
 
     private ResolverDrawerLayout initializeResolverDrawerLayout() {
-        final ResolverDrawerLayout rdl = requireViewById(com.android.internal.R.id.contentPanel);
+        final ResolverDrawerLayout rdl = requireViewById(R.id.contentPanel);
         rdl.setOnDismissedListener(() -> {
             // the drawer is already animated out, no need to run the window animation.
             disableActivityCloseAnimation();
@@ -1035,7 +1035,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         if (tabs != null) {
             tabs.setEnabled(isEnabled);
         }
-        View tabContent = mTabHost.findViewById(com.android.internal.R.id.profile_pager);
+        View tabContent = mTabHost.findViewById(R.id.profile_pager);
         if (tabContent != null) {
             tabContent.setEnabled(isEnabled);
         }
@@ -1436,8 +1436,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 ? R.layout.chooser_grid_preview
                 : R.layout.chooser_grid_scrollable_preview;
         setContentView(layoutId);
-        mTabHost = findViewById(com.android.internal.R.id.profile_tabhost);
-        mViewPager = requireViewById(com.android.internal.R.id.profile_pager);
+        mTabHost = findViewById(R.id.profile_tabhost);
+        mViewPager = requireViewById(R.id.profile_pager);
         mChooserMultiProfilePagerAdapter.setupViewPager(mViewPager);
         ChooserNestedScrollView scrollableContainer =
                 requireViewById(R.id.chooser_scrollable_container);
@@ -1448,7 +1448,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 // NestedScrollView's view implementation of the method  will  scroll to the
                 // focused view. As we don't want to change drawer's position upon tab change,
                 // ignore focus requests from tab RecyclerViews.
-                focused == null || focused.getId() != com.android.internal.R.id.resolver_list);
+                focused == null || focused.getId() != R.id.resolver_list);
         boolean result = postRebuildList(rebuildCompleted);
         Trace.endSection();
         return result;
@@ -1499,7 +1499,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 mTabHost,
                 mViewPager,
                 R.layout.resolver_profile_tab_button,
-                com.android.internal.R.id.profile_pager,
+                R.id.profile_pager,
                 () -> onProfileTabSelected(mViewPager.getCurrentItem()),
                 new OnProfileSelectedListener() {
                     @Override
@@ -1780,7 +1780,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
         parent = parent == null ? getWindow().getDecorView() : parent;
 
-        updateLayoutWidth(com.android.internal.R.id.content_preview_file_layout, width, parent);
+        updateLayoutWidth(R.id.content_preview_file_layout, width, parent);
     }
 
     private void updateTabPadding() {
@@ -2509,7 +2509,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             return offset;
         }
 
-        View stickyContentPreview = findViewById(com.android.internal.R.id.content_preview_container);
+        View stickyContentPreview = findViewById(R.id.content_preview_container);
         if (shouldShowStickyContentPreview() && isStickyContentPreviewShowing()) {
             offset += stickyContentPreview.getHeight();
         }
@@ -2678,7 +2678,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             return;
         }
         int elevatedViewResId = mProfiles.getWorkProfilePresent()
-                ? com.android.internal.R.id.tabs : com.android.internal.R.id.chooser_header;
+                ? com.android.internal.R.id.tabs : R.id.chooser_header;
         final View elevatedView = mResolverDrawerLayout.findViewById(elevatedViewResId);
         final float defaultElevation = elevatedView.getElevation();
         final float chooserHeaderScrollElevation =
@@ -2818,7 +2818,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     private void updateStickyContentPreview() {
         if (shouldShowStickyContentPreview()) {
             LinearLayout contentPreviewContainer =
-                    findViewById(com.android.internal.R.id.content_preview_container);
+                    findViewById(R.id.content_preview_container);
             if (contentPreviewContainer.getChildCount() == 0) {
                 ViewGroup contentPreviewView = createContentPreviewView(contentPreviewContainer);
                 contentPreviewContainer.addView(contentPreviewView);
@@ -2837,17 +2837,17 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     }
 
     private void showStickyContentPreview() {
-        ViewGroup contentPreviewContainer = findViewById(com.android.internal.R.id.content_preview_container);
+        ViewGroup contentPreviewContainer = findViewById(R.id.content_preview_container);
         contentPreviewContainer.setVisibility(View.VISIBLE);
     }
 
     private boolean isStickyContentPreviewShowing() {
-        ViewGroup contentPreviewContainer = findViewById(com.android.internal.R.id.content_preview_container);
+        ViewGroup contentPreviewContainer = findViewById(R.id.content_preview_container);
         return contentPreviewContainer.getVisibility() == View.VISIBLE;
     }
 
     private void hideStickyContentPreview() {
-        ViewGroup contentPreviewContainer = findViewById(com.android.internal.R.id.content_preview_container);
+        ViewGroup contentPreviewContainer = findViewById(R.id.content_preview_container);
         contentPreviewContainer.setVisibility(View.GONE);
     }
 

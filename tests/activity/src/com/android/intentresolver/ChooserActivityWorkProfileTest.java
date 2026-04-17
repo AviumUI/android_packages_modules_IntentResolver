@@ -383,7 +383,7 @@ public class ChooserActivityWorkProfileTest {
             }
         });
 
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         waitForIdle();
     }

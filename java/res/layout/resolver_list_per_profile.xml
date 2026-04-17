@@ -16,14 +16,13 @@
   -->
 <RelativeLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
     <ListView
         xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:id="@androidprv:id/resolver_list"
+        android:id="@+id/resolver_list"
         android:clipToPadding="false"
         android:background="@color/materialColorSurfaceContainer"
         android:elevation="@dimen/resolver_elevation"

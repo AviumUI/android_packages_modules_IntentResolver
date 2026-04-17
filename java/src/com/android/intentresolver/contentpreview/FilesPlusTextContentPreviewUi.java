@@ -148,7 +148,7 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
         inflateHeadline(mHeadliveView);
 
         final ActionRow actionRow =
-                mContentPreviewView.findViewById(com.android.internal.R.id.chooser_action_row);
+                mContentPreviewView.findViewById(R.id.chooser_action_row);
         List<ActionRow.Action> actions = mActionFactory.createCustomActions();
         actionRow.setActions(actions);
 

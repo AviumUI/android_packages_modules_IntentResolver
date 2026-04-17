@@ -131,7 +131,7 @@ public class ChooserMultiProfilePagerAdapter extends MultiProfilePagerAdapter<
         LayoutInflater inflater = LayoutInflater.from(context);
         ViewGroup rootView =
                 (ViewGroup) inflater.inflate(R.layout.chooser_list_per_profile_wrap, null, false);
-        RecyclerView recyclerView = rootView.findViewById(com.android.internal.R.id.resolver_list);
+        RecyclerView recyclerView = rootView.findViewById(R.id.resolver_list);
         recyclerView.setAccessibilityDelegateCompat(
                 new ChooserRecyclerViewAccessibilityDelegate(recyclerView, expandDrawerDelegate));
         return rootView;

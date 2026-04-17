@@ -24,7 +24,7 @@
     android:layout_height="match_parent"
     android:maxWidth="@dimen/resolver_max_width"
     app:maxCollapsedHeight="@dimen/resolver_max_collapsed_height_with_default"
-    android:id="@androidprv:id/contentPanel">
+    android:id="@+id/contentPanel">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -63,7 +63,7 @@
                 android:paddingEnd="16dp" />
 
             <LinearLayout
-                android:id="@androidprv:id/profile_button"
+                android:id="@+id/profile_button"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_marginTop="4dp"
@@ -101,7 +101,7 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@androidprv:id/button_bar"
+            android:id="@+id/button_bar"
             android:visibility="gone"
             style="?android:attr/buttonBarStyle"
             android:layout_width="match_parent"
@@ -118,7 +118,7 @@
             android:elevation="@dimen/resolver_elevation">
 
             <Button
-                android:id="@androidprv:id/button_once"
+                android:id="@+id/button_once"
                 android:layout_width="wrap_content"
                 android:layout_gravity="start"
                 android:maxLines="2"
@@ -131,7 +131,7 @@
                 android:onClick="onButtonClick" />
 
             <Button
-                android:id="@androidprv:id/button_always"
+                android:id="@+id/button_always"
                 android:layout_width="wrap_content"
                 android:layout_gravity="end"
                 android:maxLines="2"
@@ -146,7 +146,7 @@
     </LinearLayout>
 
     <View
-        android:id="@androidprv:id/divider"
+        android:id="@+id/divider"
         app:layout_alwaysShow="true"
         android:layout_width="match_parent"
         android:layout_height="1dp"
@@ -154,7 +154,7 @@
         android:foreground="?android:attr/dividerVertical" />
 
     <FrameLayout
-        android:id="@androidprv:id/stub"
+        android:id="@+id/stub"
         app:layout_alwaysShow="true"
         android:visibility="gone"
         android:layout_width="match_parent"
@@ -163,7 +163,7 @@
 
     <TabHost
         app:layout_alwaysShow="true"
-        android:id="@androidprv:id/profile_tabhost"
+        android:id="@+id/profile_tabhost"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
@@ -191,7 +191,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
                 <com.android.intentresolver.ResolverViewPager
-                    android:id="@androidprv:id/profile_pager"
+                    android:id="@+id/profile_pager"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
             </FrameLayout>

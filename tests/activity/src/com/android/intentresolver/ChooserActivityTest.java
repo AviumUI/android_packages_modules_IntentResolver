@@ -451,7 +451,7 @@ public class ChooserActivityTest {
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
 
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check((view, e) -> {
                     assertThat(view).isInstanceOf(TextView.class);
                     CharSequence text = ((TextView) view).getText();
@@ -464,7 +464,7 @@ public class ChooserActivityTest {
                             .hasLength(1);
                 });
 
-        onView(withId(com.android.internal.R.id.content_preview_text))
+        onView(withId(R.id.content_preview_text))
                 .check((view, e) -> {
                     assertThat(view).isInstanceOf(TextView.class);
                     CharSequence text = ((TextView) view).getText();
@@ -485,9 +485,9 @@ public class ChooserActivityTest {
         setupResolverControllers(resolvedComponentInfos);
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(not(isDisplayed())));
-        onView(withId(com.android.internal.R.id.content_preview_thumbnail))
+        onView(withId(R.id.content_preview_thumbnail))
                 .check(matches(not(isDisplayed())));
     }
 
@@ -500,11 +500,11 @@ public class ChooserActivityTest {
         setupResolverControllers(resolvedComponentInfos);
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(withText(previewTitle)));
-        onView(withId(com.android.internal.R.id.content_preview_thumbnail))
+        onView(withId(R.id.content_preview_thumbnail))
                 .check(matches(not(isDisplayed())));
     }
 
@@ -518,9 +518,9 @@ public class ChooserActivityTest {
         setupResolverControllers(resolvedComponentInfos);
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.content_preview_thumbnail))
+        onView(withId(R.id.content_preview_thumbnail))
                 .check(matches(not(isDisplayed())));
     }
 
@@ -537,9 +537,9 @@ public class ChooserActivityTest {
         setupResolverControllers(resolvedComponentInfos);
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.content_preview_title))
+        onView(withId(R.id.content_preview_title))
                 .check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.content_preview_thumbnail))
+        onView(withId(R.id.content_preview_thumbnail))
                 .check(matches(isDisplayed()));
     }
 
@@ -555,7 +555,7 @@ public class ChooserActivityTest {
         waitForIdle();
 
         assertThat(activity.getAdapter().getCount(), is(2));
-        onView(withId(com.android.internal.R.id.profile_button)).check(doesNotExist());
+        onView(withId(R.id.profile_button)).check(doesNotExist());
 
         ResolveInfo[] chosen = new ResolveInfo[1];
         ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
@@ -666,7 +666,7 @@ public class ChooserActivityTest {
         assertThat(activity.isFinishing(), is(false));
 
         onView(withId(android.R.id.empty)).check(matches(isDisplayed()));
-        onView(withId(com.android.internal.R.id.profile_pager)).check(matches(not(isDisplayed())));
+        onView(withId(R.id.profile_pager)).check(matches(not(isDisplayed())));
         // backward compatibility. looks like we finish when data is empty after package change
         assertThat(activity.isFinishing(), is(true));
     }
@@ -2337,7 +2337,7 @@ public class ChooserActivityTest {
                                 .getContext().getResources().getConfiguration()));
 
         waitForIdle();
-        onView(withId(com.android.internal.R.id.resolver_list))
+        onView(withId(R.id.resolver_list))
                 .check(matches(withGridColumnCount(6)));
     }
 
@@ -2541,7 +2541,7 @@ public class ChooserActivityTest {
         waitForIdle();
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
 
         onView(withText(R.string.resolver_cross_profile_blocked))
@@ -2563,7 +2563,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -2585,7 +2585,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -2617,7 +2617,7 @@ public class ChooserActivityTest {
         onView(withId(com.android.intentresolver.R.id.scrollable_image_preview))
                 .check(matches(isDisplayed()));
 
-        onView(withId(com.android.internal.R.id.contentPanel)).perform(swipeUp());
+        onView(withId(R.id.contentPanel)).perform(swipeUp());
         waitForIdle();
 
         onView(withId(com.android.intentresolver.R.id.chooser_headline_row_container))
@@ -2644,7 +2644,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -2667,7 +2667,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -2692,7 +2692,7 @@ public class ChooserActivityTest {
         // timeout everywhere instead of introducing one to fix this particular test.
 
         assertThat(activity.getAdapter().getCount(), is(2));
-        onView(withId(com.android.internal.R.id.profile_button)).check(doesNotExist());
+        onView(withId(R.id.profile_button)).check(doesNotExist());
 
         ResolveInfo[] chosen = new ResolveInfo[1];
         ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
@@ -2994,7 +2994,7 @@ public class ChooserActivityTest {
         waitForIdle();
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
 
         onView(withText(R.string.resolver_cross_profile_blocked))
@@ -3019,7 +3019,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(chooserIntent);
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         onView(withText(R.string.resolver_work_tab)).perform(click());
         waitForIdle();
@@ -3072,7 +3072,7 @@ public class ChooserActivityTest {
 
         mActivityRule.launchActivity(Intent.createChooser(sendIntent, "work tab test"));
         waitForIdle();
-        onView(withId(com.android.internal.R.id.contentPanel))
+        onView(withId(R.id.contentPanel))
                 .perform(swipeUp());
         waitForIdle();
 

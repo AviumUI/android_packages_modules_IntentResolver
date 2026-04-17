@@ -103,7 +103,7 @@ class TextContentPreviewUi extends ContentPreviewUi {
         inflateHeadline(headlineViewParent);
 
         final ActionRow actionRow =
-                contentPreviewLayout.findViewById(com.android.internal.R.id.chooser_action_row);
+                contentPreviewLayout.findViewById(R.id.chooser_action_row);
         actionRow.setActions(mActionFactory.createCustomActions());
 
         if (mSharingText == null) {
@@ -114,14 +114,14 @@ class TextContentPreviewUi extends ContentPreviewUi {
         }
 
         TextView textView = contentPreviewLayout.requireViewById(
-                com.android.internal.R.id.content_preview_text);
+                R.id.content_preview_text);
 
         textView.setTypeface(Typeface.create(GSF_BODY_SMALL_BASELINE, Typeface.NORMAL));
         textView.setText(
                 textView.getMaxLines() == 1 ? replaceLineBreaks(mSharingText) : mSharingText);
 
         TextView previewTitleView = contentPreviewLayout.requireViewById(
-                com.android.internal.R.id.content_preview_title);
+                R.id.content_preview_title);
         previewTitleView.setTypeface(
                 Typeface.create(GSF_LABEL_MEDIUM_BASELINE, Typeface.NORMAL));
         if (TextUtils.isEmpty(mPreviewTitle)) {
@@ -131,7 +131,7 @@ class TextContentPreviewUi extends ContentPreviewUi {
         }
 
         final ImageView previewThumbnailView = contentPreviewLayout.requireViewById(
-                com.android.internal.R.id.content_preview_thumbnail);
+                R.id.content_preview_thumbnail);
         if (!isOwnedByCurrentUser(mPreviewThumbnail)) {
             previewThumbnailView.setVisibility(View.GONE);
         } else {

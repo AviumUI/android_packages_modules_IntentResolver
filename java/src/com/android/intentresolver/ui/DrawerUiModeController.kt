@@ -150,7 +150,7 @@ class DrawerUiModeController @Inject constructor(private val activity: Activity)
 }
 
 private val Activity.drawer: ResolverDrawerLayout
-    get() = requireViewById(com.android.internal.R.id.contentPanel)
+    get() = requireViewById(R.id.contentPanel)
 
 private val Activity.chooserContainer: View?
     get() = findViewById(R.id.chooser_container)

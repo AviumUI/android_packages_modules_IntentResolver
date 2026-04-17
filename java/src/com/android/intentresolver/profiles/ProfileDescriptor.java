@@ -18,6 +18,7 @@ package com.android.intentresolver.profiles;
 
 import android.view.ViewGroup;
 
+import com.android.intentresolver.R;
 import com.android.intentresolver.emptystate.EmptyStateUiHelper;
 
 import java.util.Optional;
@@ -64,11 +65,11 @@ class ProfileDescriptor<PageViewT, SinglePageAdapterT> {
         mTabTag = tabTag;
         mRootView = rootView;
         mAdapter = adapter;
-        mEmptyStateView = rootView.findViewById(com.android.internal.R.id.resolver_empty_state);
-        mView = (PageViewT) rootView.findViewById(com.android.internal.R.id.resolver_list);
+        mEmptyStateView = rootView.findViewById(R.id.resolver_empty_state);
+        mView = (PageViewT) rootView.findViewById(R.id.resolver_list);
         mEmptyStateUi = new EmptyStateUiHelper(
                 rootView,
-                com.android.internal.R.id.resolver_list,
+                R.id.resolver_list,
                 containerBottomPaddingOverrideSupplier);
     }
 
