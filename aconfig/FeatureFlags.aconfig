@@ -13,16 +13,6 @@ flag {
 }
 
 flag {
-  name: "fix_resolver_drawer_layout_dismiss"
-  namespace: "intentresolver"
-  description: "Enable fixed ResolverDrawerLayout dismiss logic."
-  bug: "452963194"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "shareousel_selection_shrink"
   namespace: "intentresolver"
   description: "Whether to shrink Shareousel items when they are selected."

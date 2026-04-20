@@ -331,7 +331,6 @@ class ResolverDrawerLayoutTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_RESOLVER_DRAWER_LAYOUT_DISMISS)
     fun dismiss_noScrollingNeeded_callbackGetsInvoked() {
         val onDismissListener = mock<ResolverDrawerLayout.OnDismissedListener>()
         val layout = ResolverDrawerLayout(context)

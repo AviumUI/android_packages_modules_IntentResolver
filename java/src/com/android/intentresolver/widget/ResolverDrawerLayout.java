@@ -21,7 +21,6 @@ import static android.content.res.Resources.ID_NULL;
 import static android.service.chooser.Flags.interactiveChooser;
 
 import static com.android.intentresolver.Flags.desktopUi;
-import static com.android.intentresolver.Flags.fixResolverDrawerLayoutDismiss;
 
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -695,7 +694,7 @@ public class ResolverDrawerLayout extends ViewGroup {
     private void dismiss(float velocityY) {
         boolean isScrolling = smoothScrollTo(mHeightUsed, velocityY, 200);
         mDismissOnScrollerFinished = true;
-        if (fixResolverDrawerLayoutDismiss() && !isScrolling) {
+        if (!isScrolling) {
             postOnDismissed();
         }
     }
