@@ -299,8 +299,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     private int mCurrAvailableWidth = 0;
     private int mMaxTargetsPerRow = 1;
 
-    private static final int MAX_LOG_RANK_POSITION = 12;
-
     private SharedPreferences mPinnedSharedPrefs;
     private static final String PINNED_SHARED_PREFS_NAME = "chooser_pin_settings";
 
@@ -1928,40 +1926,28 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         return !target.isSuspended();
     }
 
-    @Override
-    public void startSelected(int which) {
-        ChooserListAdapter currentListAdapter =
-                mChooserMultiProfilePagerAdapter.getActiveListAdapter();
-        onTargetSelected(currentListAdapter, which);
-    }
-
-    private void onTargetSelected(ChooserListAdapter currentListAdapter, int which) {
-        TargetSelectionInfo selectionInfo = getSelectionInfo(currentListAdapter, which);
-        if (selectionInfo == null) {
-            return;
-        }
-
+    private void onTargetSelected(TargetSelectionInfo selectionInfo) {
         if (selectionInfo.getTargetInfo().isMultiDisplayResolveInfo()) {
             MultiDisplayResolveInfo mti = (MultiDisplayResolveInfo) selectionInfo.getTargetInfo();
             if (!mti.hasSelected()) {
                 // Add userHandle based badge to the stackedAppDialogBox.
                 ChooserStackedAppDialogFragment.show(
                         getSupportFragmentManager(),
-                        mti,
-                        which,
+                        selectionInfo,
                         selectionInfo.getTargetInfo().getResolveInfo().userHandle);
                 return;
             }
         }
-        if (isFinishing()) {
-            return;
-        }
-
         startSelected(selectionInfo);
     }
 
-    private void startSelected(TargetSelectionInfo selectionInfo) {
+    @Override
+    public void startSelected(TargetSelectionInfo selectionInfo) {
         final long selectionCost = System.currentTimeMillis() - mChooserShownTime;
+
+        if (isFinishing()) {
+            return;
+        }
 
         if (onTargetSelected(selectionInfo.getTargetInfo())) {
             MetricsLogger.action(
@@ -2024,42 +2010,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                         includedExtraTextWhenSharingFile
                 );
         }
-    }
-
-    private static TargetSelectionInfo getSelectionInfo(ChooserListAdapter listAdapter, int which) {
-        TargetInfo targetInfo = listAdapter.targetInfoForPosition(which, /*filtered = */ true);
-        if (targetInfo == null || targetInfo.isNotSelectableTargetInfo()) {
-            return null;
-        }
-        int targetType = listAdapter.getCount() > 0
-                ? listAdapter.getPositionTargetType(which)
-                : ChooserListAdapter.TARGET_BAD;
-        boolean isCallerOrStandard = (targetType == ChooserListAdapter.TARGET_CALLER)
-                || (targetType == ChooserListAdapter.TARGET_STANDARD);
-        return new TargetSelectionInfo(
-                targetInfo,
-                targetType,
-                /*position = */ isCallerOrStandard
-                        ? which - listAdapter.getSurfacedTargetInfo().size()
-                        : which,
-                /* directTargetAlsoRanked= */ targetType == ChooserListAdapter.TARGET_SERVICE
-                        ? getRankedPosition(listAdapter, targetInfo)
-                        : -1);
-    }
-
-    private static int getRankedPosition(ChooserListAdapter listAdapter, TargetInfo targetInfo) {
-        String targetPackageName =
-                targetInfo.getChooserTargetComponentName().getPackageName();
-        int maxRankedResults = Math.min(
-                listAdapter.getDisplayResolveInfoCount(), MAX_LOG_RANK_POSITION);
-
-        for (int i = 0; i < maxRankedResults; i++) {
-            if (listAdapter.getDisplayResolveInfo(i)
-                    .getResolveInfo().activityInfo.packageName.equals(targetPackageName)) {
-                return i;
-            }
-        }
-        return -1;
     }
 
     private void logDirectShareTargetReceived(UserHandle forUser) {
@@ -2205,8 +2155,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 context,
                 new ChooserGridAdapter.ChooserActivityDelegate() {
                     @Override
-                    public void onTargetSelected(int itemIndex) {
-                        ChooserActivity.this.onTargetSelected(chooserListAdapter, itemIndex);
+                    public void onTargetSelected(TargetSelectionInfo selectionInfo) {
+                        ChooserActivity.this.onTargetSelected(selectionInfo);
                     }
 
                     @Override
