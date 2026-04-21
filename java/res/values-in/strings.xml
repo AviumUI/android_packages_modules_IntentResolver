@@ -114,4 +114,10 @@
     <string name="copy_text" msgid="1341801611046464360">"Salin teks"</string>
     <string name="copy_link" msgid="3822142723771306592">"Salin link"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Tutup"</string>
+    <!-- no translation found for tap_to_share_notification_title (8876451849712191878) -->
+    <skip />
+    <!-- no translation found for tap_to_share_notification_message (5623089852789821782) -->
+    <skip />
+    <!-- no translation found for tap_to_share_notification_close_button_description (1994321094425845179) -->
+    <skip />
 </resources>
