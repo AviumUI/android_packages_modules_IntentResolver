@@ -1929,18 +1929,18 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     }
 
     @Override
-    public void startSelected(int which, /* unused */ boolean always, boolean filtered) {
+    public void startSelected(int which) {
         ChooserListAdapter currentListAdapter =
                 mChooserMultiProfilePagerAdapter.getActiveListAdapter();
         TargetInfo targetInfo = currentListAdapter
-                .targetInfoForPosition(which, filtered);
-        if (targetInfo != null && targetInfo.isNotSelectableTargetInfo()) {
+                .targetInfoForPosition(which, /*filtered = */ true);
+        if (targetInfo == null || targetInfo.isNotSelectableTargetInfo()) {
             return;
         }
 
         final long selectionCost = System.currentTimeMillis() - mChooserShownTime;
 
-        if ((targetInfo != null) && targetInfo.isMultiDisplayResolveInfo()) {
+        if (targetInfo.isMultiDisplayResolveInfo()) {
             MultiDisplayResolveInfo mti = (MultiDisplayResolveInfo) targetInfo;
             if (!mti.hasSelected()) {
                 // Add userHandle based badge to the stackedAppDialogBox.
@@ -1956,81 +1956,68 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             return;
         }
 
-        TargetInfo target = mChooserMultiProfilePagerAdapter.getActiveListAdapter()
-                .targetInfoForPosition(which, filtered);
-        if (target != null) {
-            if (onTargetSelected(target)) {
-                MetricsLogger.action(
-                        this, MetricsEvent.ACTION_APP_DISAMBIG_TAP);
-                MetricsLogger.action(this, MetricsEvent.ACTION_HIDE_APP_DISAMBIG_NONE_FEATURED);
-                Log.d(TAG, "onTargetSelected() returned true, finishing! " + target);
-                finish();
-            }
+        if (onTargetSelected(targetInfo)) {
+            MetricsLogger.action(
+                    this, MetricsEvent.ACTION_APP_DISAMBIG_TAP);
+            MetricsLogger.action(this, MetricsEvent.ACTION_HIDE_APP_DISAMBIG_NONE_FEATURED);
+            Log.d(TAG, "onTargetSelected() returned true, finishing! " + targetInfo);
+            finish();
         }
 
-        // TODO: both of the conditions around this switch logic *should* be redundant, and
-        // can be removed if certain invariants can be guaranteed. In particular, it seems
-        // like targetInfo (from `ChooserListAdapter.targetInfoForPosition()`) is *probably*
-        // expected to be null only at out-of-bounds indexes where `getPositionTargetType()`
-        // returns TARGET_BAD; then the switch falls through to a default no-op, and we don't
-        // need to null-check targetInfo. We only need the null check if it's possible that
-        // the ChooserListAdapter contains null elements "in the middle" of its list data,
-        // such that they're classified as belonging to one of the real target types. That
-        // should probably never happen. But why would this method ever be invoked with a
-        // null target at all? Even an out-of-bounds index should never be "selected"...
-        if ((currentListAdapter.getCount() > 0) && (targetInfo != null)) {
-            boolean includedExtraTextWhenSharingFile = mViewModel.isTextIncluded()
+        boolean includedExtraTextWhenSharingFile = mViewModel.isTextIncluded()
                 && mRequest.getCallerAllowsTextToggle()
                 && mChooserContentPreviewUi != null
                 && mChooserContentPreviewUi.hasFilesPlusTextContentPreviewUi();
-            switch (currentListAdapter.getPositionTargetType(which)) {
-                case ChooserListAdapter.TARGET_SERVICE:
-                    getEventLog().logShareTargetSelected(
-                            EventLog.SELECTION_TYPE_SERVICE,
-                            targetInfo.getResolveInfo().activityInfo.processName,
-                            which,
-                            /* directTargetAlsoRanked= */ getRankedPosition(targetInfo),
-                            mRequest.getCallerChooserTargets().size(),
-                            targetInfo.getHashedTargetIdForMetrics(this),
-                            targetInfo.isPinned(),
-                            mIsSuccessfullySelected,
-                            selectionCost,
-                            includedExtraTextWhenSharingFile
-                    );
-                    return;
-                case ChooserListAdapter.TARGET_CALLER:
-                case ChooserListAdapter.TARGET_STANDARD:
-                    getEventLog().logShareTargetSelected(
-                            EventLog.SELECTION_TYPE_APP,
-                            targetInfo.getResolveInfo().activityInfo.processName,
-                            (which - currentListAdapter.getSurfacedTargetInfo().size()),
-                            /* directTargetAlsoRanked= */ -1,
-                            currentListAdapter.getCallerTargetCount(),
-                            /* directTargetHashed= */ null,
-                            targetInfo.isPinned(),
-                            mIsSuccessfullySelected,
-                            selectionCost,
-                            includedExtraTextWhenSharingFile
-                    );
-                    return;
-                case ChooserListAdapter.TARGET_STANDARD_AZ:
-                    // A-Z targets are unranked standard targets; we use a value of -1 to mark that
-                    // they are from the alphabetical pool.
-                    // TODO: why do we log a different selection type if the -1 value already
-                    // designates the same condition?
-                    getEventLog().logShareTargetSelected(
-                            EventLog.SELECTION_TYPE_STANDARD,
-                            targetInfo.getResolveInfo().activityInfo.processName,
-                            /* value= */ -1,
-                            /* directTargetAlsoRanked= */ -1,
-                            /* numCallerProvided= */ 0,
-                            /* directTargetHashed= */ null,
-                            /* isPinned= */ false,
-                            mIsSuccessfullySelected,
-                            selectionCost,
-                            includedExtraTextWhenSharingFile
-                    );
-            }
+        int targetType = currentListAdapter.getCount() > 0
+                ? currentListAdapter.getPositionTargetType(which)
+                : ChooserListAdapter.TARGET_BAD;
+        switch (targetType) {
+            case ChooserListAdapter.TARGET_SERVICE:
+                getEventLog().logShareTargetSelected(
+                        EventLog.SELECTION_TYPE_SERVICE,
+                        targetInfo.getResolveInfo().activityInfo.processName,
+                        which,
+                        /* directTargetAlsoRanked= */ getRankedPosition(targetInfo),
+                        mRequest.getCallerChooserTargets().size(),
+                        targetInfo.getHashedTargetIdForMetrics(this),
+                        targetInfo.isPinned(),
+                        mIsSuccessfullySelected,
+                        selectionCost,
+                        includedExtraTextWhenSharingFile
+                );
+                return;
+            case ChooserListAdapter.TARGET_CALLER:
+            case ChooserListAdapter.TARGET_STANDARD:
+                getEventLog().logShareTargetSelected(
+                        EventLog.SELECTION_TYPE_APP,
+                        targetInfo.getResolveInfo().activityInfo.processName,
+                        (which - currentListAdapter.getSurfacedTargetInfo().size()),
+                        /* directTargetAlsoRanked= */ -1,
+                        currentListAdapter.getCallerTargetCount(),
+                        /* directTargetHashed= */ null,
+                        targetInfo.isPinned(),
+                        mIsSuccessfullySelected,
+                        selectionCost,
+                        includedExtraTextWhenSharingFile
+                );
+                return;
+            case ChooserListAdapter.TARGET_STANDARD_AZ:
+                // A-Z targets are unranked standard targets; we use a value of -1 to mark that
+                // they are from the alphabetical pool.
+                // TODO: why do we log a different selection type if the -1 value already
+                // designates the same condition?
+                getEventLog().logShareTargetSelected(
+                        EventLog.SELECTION_TYPE_STANDARD,
+                        targetInfo.getResolveInfo().activityInfo.processName,
+                        /* value= */ -1,
+                        /* directTargetAlsoRanked= */ -1,
+                        /* numCallerProvided= */ 0,
+                        /* directTargetHashed= */ null,
+                        /* isPinned= */ false,
+                        mIsSuccessfullySelected,
+                        selectionCost,
+                        includedExtraTextWhenSharingFile
+                );
         }
     }
 
@@ -2195,7 +2182,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 new ChooserGridAdapter.ChooserActivityDelegate() {
                     @Override
                     public void onTargetSelected(int itemIndex) {
-                        startSelected(itemIndex, false, true);
+                        startSelected(itemIndex);
                     }
 
                     @Override

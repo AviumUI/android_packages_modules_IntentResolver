@@ -17,5 +17,5 @@ package com.android.intentresolver
 
 interface StartsSelectedItem {
     /** Start the selected item. */
-    fun startSelected(which: Int, always: Boolean, filtered: Boolean)
+    fun startSelected(which: Int)
 }
