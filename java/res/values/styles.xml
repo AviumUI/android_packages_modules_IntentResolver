@@ -41,6 +41,7 @@
     </style>
     <style name="Theme.DeviceDefault.Resolver" parent="Theme.DeviceDefault.ResolverCommon">
         <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
     <style name="Theme.DeviceDefault.Chooser" parent="Theme.DeviceDefault.Resolver">
         <item name="*android:iconfactoryIconSize">@dimen/chooser_icon_size</item>
