@@ -25,6 +25,7 @@ import static androidx.test.espresso.action.ViewActions.longClick;
 import static androidx.test.espresso.action.ViewActions.swipeUp;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.hasSibling;
 import static androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -570,59 +571,73 @@ public class ChooserActivityTest {
         assertThat(chosen[0], is(toChoose));
     }
 
-    @Test @Ignore
+    @Test
     public void fourOptionsStackedIntoOneTarget() throws InterruptedException {
         Intent sendIntent = createSendTextIntent();
 
-        // create just enough targets to ensure the a-z list should be shown
-        List<ResolvedComponentInfo> resolvedComponentInfos = createResolvedComponentsForTest(1);
+        // create just enough targets to ensure the a-z list should be shown.
+        // we need > mMaxRankedTargets (5) total ungrouped targets.
+        List<ResolvedComponentInfo> resolvedComponentInfos =
+                createResolvedComponentsForTest(2);
 
         // next create 4 targets in a single app that should be stacked into a single target
-        String packageName = "xxx.yyy";
-        String appName = "aaa";
-        ComponentName cn = new ComponentName(packageName, appName);
-        Intent intent = new Intent("fakeIntent");
-        List<ResolvedComponentInfo> infosToStack = new ArrayList<>();
+        final String packageName = "pkg.org";
+        final String appName = "app";
+        final String activityPrefix = "act";
+        final ComponentName cn = new ComponentName(packageName, appName);
+        Intent targetIntent = new Intent(Intent.ACTION_SEND);
+        List<ResolvedComponentInfo> groupedTargets = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             ResolveInfo resolveInfo = ResolverDataProvider.createResolveInfo(i,
                     UserHandle.USER_CURRENT, PERSONAL_USER_HANDLE);
             resolveInfo.activityInfo.applicationInfo.name = appName;
             resolveInfo.activityInfo.applicationInfo.packageName = packageName;
             resolveInfo.activityInfo.packageName = packageName;
-            resolveInfo.activityInfo.name = "ccc" + i;
-            infosToStack.add(new ResolvedComponentInfo(cn, intent, resolveInfo));
+            resolveInfo.activityInfo.name = activityPrefix + i;
+            groupedTargets.add(new ResolvedComponentInfo(cn, targetIntent, resolveInfo));
         }
-        resolvedComponentInfos.addAll(infosToStack);
+        resolvedComponentInfos.addAll(groupedTargets);
 
         setupResolverControllers(resolvedComponentInfos);
 
-        final IChooserWrapper activity = (IChooserWrapper)
+        final IChooserWrapper activity =
                 mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
         waitForIdle();
 
-        // expect 1 unique targets + 1 group + 4 ranked app targets
-        assertThat(activity.getAdapter().getCount(), is(6));
+        //expand the drawer
+        onView(withId(R.id.contentPanel)).perform(swipeUp());
+        waitForIdle();
 
-        ResolveInfo[] chosen = new ResolveInfo[1];
+        // expect 5 ranked app targets + 3 a-z targets (2 unique + 1 group)
+        assertThat(activity.getAdapter().getCount(), is(8));
+
+        AtomicReference<ResolveInfo> selectedTarget = new AtomicReference<>();
         ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
-            chosen[0] = targetInfo.getResolveInfo();
+            selectedTarget.set(targetInfo.getResolveInfo());
             return true;
         };
 
-        onView(allOf(withText(appName), hasSibling(withText("")))).perform(click());
+        onView(withId(R.id.resolver_list))
+                .perform(RecyclerViewActions.actionOnItem(
+                        hasDescendant(allOf(withText(appName), hasSibling(withText("")))),
+                        click()));
         waitForIdle();
 
         // clicking will launch a dialog to choose the activity within the app
         onView(withText(appName)).check(matches(isDisplayed()));
-        int i = 0;
-        for (ResolvedComponentInfo rci: infosToStack) {
-            onView(withText("ccc" + i)).check(matches(isDisplayed()));
-            ++i;
+        for (int i = 0; i < groupedTargets.size(); i++) {
+            onView(withText(activityPrefix + i)).check(matches(isDisplayed()));
         }
+
+        onView(withText(activityPrefix + 0)).perform(click());
+        waitForIdle();
+
+        assertThat(selectedTarget.get()).isNotNull();
+        assertThat(selectedTarget.get()).isEqualTo(groupedTargets.get(0).getResolveInfoAt(0));
     }
 
     @Test @Ignore
-    public void updateChooserCountsAndModelAfterUserSelection() throws InterruptedException {
+    public void updateChooserCountsAndModelAfterUserSelection() {
         Intent sendIntent = createSendTextIntent();
         List<ResolvedComponentInfo> resolvedComponentInfos = createResolvedComponentsForTest(2);
 
@@ -672,7 +687,7 @@ public class ChooserActivityTest {
     }
 
     @Test
-    public void autoLaunchSingleResult() throws InterruptedException {
+    public void autoLaunchSingleResult() {
         ResolveInfo[] chosen = new ResolveInfo[1];
         ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
             chosen[0] = targetInfo.getResolveInfo();
