@@ -114,10 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"ចម្លងអក្សរ"</string>
     <string name="copy_link" msgid="3822142723771306592">"ចម្លង​តំណ"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"ច្រានចោល"</string>
-    <!-- no translation found for tap_to_share_notification_title (8876451849712191878) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_message (5623089852789821782) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_close_button_description (1994321094425845179) -->
-    <skip />
+    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"ប៉ះ​ដើម្បី​ចែករំលែកនៅជិត"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"ដាក់ផ្នែកខាងលើនៃទូរសព្ទទាំងពីរត្រួតលើគ្នា រហូតទាល់តែទូរសព្ទបញ្ចេញពន្លឺ។ &lt;a href=&gt;របៀបដែលវាដំណើរការ&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"បិទ"</string>
 </resources>

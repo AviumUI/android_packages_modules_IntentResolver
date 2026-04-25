@@ -114,10 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"텍스트 복사"</string>
     <string name="copy_link" msgid="3822142723771306592">"링크 복사"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"닫기"</string>
-    <!-- no translation found for tap_to_share_notification_title (8876451849712191878) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_message (5623089852789821782) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_close_button_description (1994321094425845179) -->
-    <skip />
+    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"탭하여 주변에 공유"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"두 휴대전화가 빛날 때까지 상단 부분을 서로 겹쳐 놓습니다. &lt;a href=&gt;작동 방식&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"닫기"</string>
 </resources>

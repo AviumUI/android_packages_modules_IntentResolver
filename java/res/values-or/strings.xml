@@ -114,10 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"ଟେକ୍ସଟ କପି କରନ୍ତୁ"</string>
     <string name="copy_link" msgid="3822142723771306592">"ଲିଙ୍କ କପି କରନ୍ତୁ"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"ଖାରଜ କରନ୍ତୁ"</string>
-    <!-- no translation found for tap_to_share_notification_title (8876451849712191878) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_message (5623089852789821782) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_close_button_description (1994321094425845179) -->
-    <skip />
+    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"ଆଖପାଖରେ ସେୟାର କରିବାକୁ ଟାପ କରନ୍ତୁ"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"ଉଭୟ ଫୋନ ଗ୍ଲୋ ନହେବା ପର୍ଯ୍ୟନ୍ତ ସେଗୁଡ଼ିକର ଶୀର୍ଷକୁ ଓଭରଲାପ କରନ୍ତୁ। &lt;a href=&gt;ଏହା କିପରି କାମ କରେ&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"ବନ୍ଦ କରନ୍ତୁ"</string>
 </resources>

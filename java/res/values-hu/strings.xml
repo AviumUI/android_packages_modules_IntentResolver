@@ -114,10 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"Szöveg másolása"</string>
     <string name="copy_link" msgid="3822142723771306592">"Link másolása"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Elvetés"</string>
-    <!-- no translation found for tap_to_share_notification_title (8876451849712191878) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_message (5623089852789821782) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_close_button_description (1994321094425845179) -->
-    <skip />
+    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"Közeli eszközökkel való megosztás érintéssel"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Tegye egymás fölé a két telefon tetejét, amíg világítani nem kezdenek. &lt;a href=&gt;Hogyan működik?&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Bezárás"</string>
 </resources>

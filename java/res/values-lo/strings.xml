@@ -114,10 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"ສຳເນົາຂໍ້ຄວາມ"</string>
     <string name="copy_link" msgid="3822142723771306592">"ສຳເນົາລິ້ງ"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"ປິດໄວ້"</string>
-    <!-- no translation found for tap_to_share_notification_title (8876451849712191878) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_message (5623089852789821782) -->
-    <skip />
-    <!-- no translation found for tap_to_share_notification_close_button_description (1994321094425845179) -->
-    <skip />
+    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"ແຕະເພື່ອແບ່ງປັນກັບອຸປະກອນທີ່ຢູ່ໃກ້ຄຽງ"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"ວາງໂທລະສັບທັງ 2 ເຄື່ອງຊ້ອນກັນໂດຍໃຫ້ໜ້າຈໍຫງາຍຂຶ້ນຈົນກວ່າຈະມີແສງແຈ້ງຂຶ້ນ. &lt;a href=&gt;ວິທີການເຮັດວຽກ&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"ປິດ"</string>
 </resources>
