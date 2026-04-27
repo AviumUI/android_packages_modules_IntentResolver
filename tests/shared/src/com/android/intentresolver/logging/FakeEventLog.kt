@@ -36,6 +36,7 @@ class FakeEventLog @Inject constructor(private val instanceId: InstanceId) : Eve
     val shareTargetSelected: MutableList<ShareTargetSelected> = mutableListOf()
     var tapShareNotificationShown: Boolean = false
     var tapShareNotificationDismissed: Boolean = false
+    var tapShareNotificationHowToClicked: Boolean = false
 
     private fun log(message: () -> Any?) {
         if (LOG) {
@@ -186,6 +187,11 @@ class FakeEventLog @Inject constructor(private val instanceId: InstanceId) : Eve
     override fun logTapShareNotificationDismissed() {
         tapShareNotificationDismissed = true
         log { "logTapShareNotificationDismissed" }
+    }
+
+    override fun logTapShareNotificationHowToClicked() {
+        tapShareNotificationHowToClicked = true
+        log { "logTapShareNotificationHowToClicked" }
     }
 
     data class ActionSelected(val targetType: Int)

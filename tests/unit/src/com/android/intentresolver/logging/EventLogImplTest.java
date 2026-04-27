@@ -391,6 +391,16 @@ public final class EventLogImplTest {
     }
 
     @Test
+    public void testLogTapShareNotificationHowToClicked() {
+        mChooserLogger.logTapShareNotificationHowToClicked();
+        verify(mUiEventLog).logWithInstanceId(
+                eq(SharesheetStandardEvent.SHARESHEET_TAP_SHARE_NOTIFICATION_HOW_TO_CLICKED),
+                eq(0),
+                isNull(),
+                any());
+    }
+
+    @Test
     public void testDifferentLoggerInstancesUseDifferentInstanceIds() {
         ArgumentCaptor<Integer> idIntCaptor = ArgumentCaptor.forClass(Integer.class);
         EventLogImpl chooserLogger2 =

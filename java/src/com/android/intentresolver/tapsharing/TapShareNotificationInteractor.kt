@@ -89,6 +89,7 @@ constructor(
     }
 
     fun onHowToClicked() {
+        eventLog.logTapShareNotificationHowToClicked()
         dismiss()
     }
 

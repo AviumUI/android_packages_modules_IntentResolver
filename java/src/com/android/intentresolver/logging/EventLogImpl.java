@@ -297,6 +297,11 @@ public class EventLogImpl implements EventLog {
         log(SharesheetStandardEvent.SHARESHEET_TAP_SHARE_NOTIFICATION_DISMISSED, mInstanceId);
     }
 
+    @Override
+    public void logTapShareNotificationHowToClicked() {
+        log(SharesheetStandardEvent.SHARESHEET_TAP_SHARE_NOTIFICATION_HOW_TO_CLICKED, mInstanceId);
+    }
+
     /**
      * Logs a UiEventReported event for a given share activity
      * @param event
@@ -409,7 +414,9 @@ public class EventLogImpl implements EventLog {
         @UiEvent(doc = "Tap-to-share notification is shown")
         SHARESHEET_TAP_SHARE_NOTIFICATION_SHOWN(2720),
         @UiEvent(doc = "Tap-to-share notification is dismissed")
-        SHARESHEET_TAP_SHARE_NOTIFICATION_DISMISSED(2721);
+        SHARESHEET_TAP_SHARE_NOTIFICATION_DISMISSED(2721),
+        @UiEvent(doc = "Tap-to-share notification how-to clicked")
+        SHARESHEET_TAP_SHARE_NOTIFICATION_HOW_TO_CLICKED(2733);
 
         private final int mId;
         SharesheetStandardEvent(int id) {

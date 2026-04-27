@@ -95,4 +95,7 @@ interface EventLog {
 
     /** Log when the tap-to-share notification is dismissed. */
     fun logTapShareNotificationDismissed()
+
+    /** Log when the "how to" action in the tap-to-share notification is clicked. */
+    fun logTapShareNotificationHowToClicked()
 }
