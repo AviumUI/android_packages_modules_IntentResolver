@@ -35,6 +35,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.android.intentresolver.ChooserListAdapter;
 import com.android.intentresolver.R;
 import com.android.intentresolver.ResolverListAdapter.ViewHolder;
+import com.android.intentresolver.TargetSelectionInfo;
+import com.android.intentresolver.chooser.TargetInfo;
 
 /**
  * Adapter for all types of items and targets in ShareSheet.
@@ -52,6 +54,8 @@ public final class ChooserGridAdapter
      */
     public static final int NO_DIRECT_SHARE_ANIM_IN_MILLIS = 200;
 
+    private static final int MAX_LOG_RANK_POSITION = 12;
+
     /**
      * Injectable interface for any considerations that should be delegated to other components
      * in the {@link com.android.intentresolver.ChooserActivity}.
@@ -62,7 +66,7 @@ public final class ChooserGridAdapter
      */
     public interface ChooserActivityDelegate {
         /** Notify the client that the item with the selected {@code itemIndex} was selected. */
-        void onTargetSelected(int itemIndex);
+        void onTargetSelected(TargetSelectionInfo selectionInfo);
 
         /**
          * Notify the client that the item with the selected {@code itemIndex} was
@@ -178,7 +182,7 @@ public final class ChooserGridAdapter
             case VIEW_TYPE_NORMAL -> new ItemViewHolder(
                     mChooserListAdapter.createView(parent),
                     viewType,
-                    mChooserActivityDelegate::onTargetSelected,
+                    (which) -> notifyTargetSelected(which),
                     mChooserActivityDelegate::onTargetLongPressed);
             case VIEW_TYPE_DIRECT_SHARE, VIEW_TYPE_CALLER_AND_RANK -> createItemGroupViewHolder(
                     viewType, parent);
@@ -240,7 +244,7 @@ public final class ChooserGridAdapter
             final View v = mChooserListAdapter.createView(holder.getRowByIndex(i));
             final int column = i;
             v.setOnClickListener(
-                    v2 -> mChooserActivityDelegate.onTargetSelected(holder.getItemIndex(column)));
+                    v2 -> notifyTargetSelected(holder.getItemIndex(column)));
 
             // Show menu for both direct share and app share targets after long click.
             v.setOnLongClickListener(v1 -> {
@@ -278,6 +282,44 @@ public final class ChooserGridAdapter
         }
 
         viewGroup.setTag(holder);
+    }
+
+    private void notifyTargetSelected(int which) {
+        TargetInfo targetInfo =
+                mChooserListAdapter.targetInfoForPosition(which, /*filtered = */ true);
+        if (targetInfo == null || targetInfo.isNotSelectableTargetInfo()) {
+            return;
+        }
+        int targetType = mChooserListAdapter.getCount() > 0
+                ? mChooserListAdapter.getPositionTargetType(which)
+                : ChooserListAdapter.TARGET_BAD;
+        boolean isCallerOrStandard = (targetType == ChooserListAdapter.TARGET_CALLER)
+                || (targetType == ChooserListAdapter.TARGET_STANDARD);
+        TargetSelectionInfo selectionInfo = new TargetSelectionInfo(
+                targetInfo,
+                targetType,
+                /*position = */ isCallerOrStandard
+                ? which - mChooserListAdapter.getSurfacedTargetInfo().size()
+                : which,
+                /* directTargetAlsoRanked= */ targetType == ChooserListAdapter.TARGET_SERVICE
+                ? getRankedPosition(mChooserListAdapter, targetInfo)
+                : -1);
+        mChooserActivityDelegate.onTargetSelected(selectionInfo);
+    }
+
+    private static int getRankedPosition(ChooserListAdapter listAdapter, TargetInfo targetInfo) {
+        String targetPackageName =
+                targetInfo.getChooserTargetComponentName().getPackageName();
+        int maxRankedResults = Math.min(
+                listAdapter.getDisplayResolveInfoCount(), MAX_LOG_RANK_POSITION);
+
+        for (int i = 0; i < maxRankedResults; i++) {
+            if (listAdapter.getDisplayResolveInfo(i)
+                    .getResolveInfo().activityInfo.packageName.equals(targetPackageName)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private void setViewBounds(View view, int widthPx, int heightPx) {

@@ -36,34 +36,24 @@ public class ChooserStackedAppDialogFragment extends ChooserTargetActionsDialogF
 
     /**
      * Display a fragment for the user to select one of the members of a target "stack."
-     * @param stackedTarget The display info for the full stack to select within.
-     * @param stackedTargetParentWhich The "which" value that the {@link ChooserActivity} uses to
-     * identify the {@code stackedTarget} as presented in the chooser menu UI. If the user selects
-     * a target in this fragment, the selection will be saved in the {@link MultiDisplayResolveInfo}
-     * and then the {@link ChooserActivity} will receive a {@code #startSelected()} callback using
-     * this "which" value to identify the stack that's now unambiguously resolved.
+     * @param selectionInfo a data package associated with the selection.
      * @param userHandle
-     *
-     * TODO: consider taking a client-provided callback instead of {@code stackedTargetParentWhich}
-     * to avoid coupling with {@link ChooserActivity}'s mechanism for handling the selection.
      */
     public static void show(
             FragmentManager fragmentManager,
-            MultiDisplayResolveInfo stackedTarget,
-            int stackedTargetParentWhich,
+            TargetSelectionInfo selectionInfo,
             UserHandle userHandle) {
         ChooserStackedAppDialogFragment fragment = new ChooserStackedAppDialogFragment(
-                stackedTarget, stackedTargetParentWhich, userHandle);
+                selectionInfo, userHandle);
         fragment.show(fragmentManager, TARGET_DETAILS_FRAGMENT_TAG);
     }
 
-    private final MultiDisplayResolveInfo mMultiDisplayResolveInfo;
-    private final int mParentWhich;
+    private final TargetSelectionInfo mSelectionInfo;
 
     @Override
     public void onClick(DialogInterface dialog, int which) {
-        mMultiDisplayResolveInfo.setSelected(which);
-        ((StartsSelectedItem) getActivity()).startSelected(mParentWhich);
+        ((MultiDisplayResolveInfo) mSelectionInfo.getTargetInfo()).setSelected(which);
+        ((StartsSelectedItem) getActivity()).startSelected(mSelectionInfo);
         dismiss();
     }
 
@@ -81,11 +71,9 @@ public class ChooserStackedAppDialogFragment extends ChooserTargetActionsDialogF
     }
 
     private ChooserStackedAppDialogFragment(
-            MultiDisplayResolveInfo stackedTarget,
-            int stackedTargetParentWhich,
+            TargetSelectionInfo selectionInfo,
             UserHandle userHandle) {
-        super(stackedTarget.getAllDisplayTargets(), userHandle);
-        mMultiDisplayResolveInfo = stackedTarget;
-        mParentWhich = stackedTargetParentWhich;
+        super(selectionInfo.getTargetInfo().getAllDisplayTargets(), userHandle);
+        mSelectionInfo = selectionInfo;
     }
 }

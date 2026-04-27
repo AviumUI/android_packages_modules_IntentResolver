@@ -3465,6 +3465,78 @@ public class ChooserActivityTest {
                 R.integer.config_chooser_max_targets_per_row);
     }
 
+    @Test
+    public void testGroupTargetSelection_withListUpdateWhileDialogIsShown()
+            throws InterruptedException {
+        Intent sendIntent = createSendTextIntent();
+
+        // create just enough targets to ensure the a-z list should be shown.
+        // we need > mMaxRankedTargets (5) total ungrouped targets.
+        List<ResolvedComponentInfo> resolvedComponentInfos =
+                createResolvedComponentsForTest(2);
+
+        // next create 4 targets in a single app that should be stacked into a single target
+        final String packageName = "pkg.org";
+        final String appName = "app";
+        final String activityPrefix = "act";
+        final ComponentName cn = new ComponentName(packageName, appName);
+        Intent targetIntent = new Intent(Intent.ACTION_SEND);
+        List<ResolvedComponentInfo> groupedTargets = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            ResolveInfo resolveInfo = ResolverDataProvider.createResolveInfo(
+                    i, UserHandle.USER_CURRENT, PERSONAL_USER_HANDLE);
+            resolveInfo.activityInfo.applicationInfo.name = appName;
+            resolveInfo.activityInfo.applicationInfo.packageName = packageName;
+            resolveInfo.activityInfo.packageName = packageName;
+            resolveInfo.activityInfo.name = activityPrefix + i;
+            groupedTargets.add(new ResolvedComponentInfo(cn, targetIntent, resolveInfo));
+        }
+        resolvedComponentInfos.addAll(groupedTargets);
+
+        setupResolverControllers(resolvedComponentInfos);
+
+        final IChooserWrapper activity =
+                mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
+        waitForIdle();
+
+        //expand the drawer
+        onView(withId(R.id.contentPanel)).perform(swipeUp());
+        waitForIdle();
+
+        // expect 5 ranked app targets + 3 a-z targets (2 unique + 1 group)
+        assertThat(activity.getAdapter().getCount(), is(8));
+
+        AtomicReference<ResolveInfo> selectedTarget = new AtomicReference<>();
+        ChooserActivityOverrideData.getInstance().onSafelyStartInternalCallback = targetInfo -> {
+            selectedTarget.set(targetInfo.getResolveInfo());
+            return true;
+        };
+
+        onView(withId(R.id.resolver_list))
+                .perform(RecyclerViewActions.actionOnItem(
+                        hasDescendant(allOf(withText(appName), hasSibling(withText("")))),
+                        click()));
+        waitForIdle();
+
+        // clicking will launch a dialog to choose the activity within the app
+        onView(withText(appName)).check(matches(isDisplayed()));
+        for (int i = 0; i < groupedTargets.size(); i++) {
+            onView(withText(activityPrefix + i)).check(matches(isDisplayed()));
+        }
+
+        setupResolverControllers(createResolvedComponentsForTest(12));
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            activity.handlePackagesChanged();
+        });
+        waitForIdle();
+
+        onView(withText(activityPrefix + 0)).perform(click());
+        waitForIdle();
+
+        assertThat(selectedTarget.get()).isNotNull();
+        assertThat(selectedTarget.get()).isEqualTo(groupedTargets.get(0).getResolveInfoAt(0));
+    }
+
     private SparseArray<Pair<ShortcutLoader, Consumer<ShortcutLoader.Result>>>
             createShortcutLoaderFactory() {
         SparseArray<Pair<ShortcutLoader, Consumer<ShortcutLoader.Result>>> shortcutLoaders =

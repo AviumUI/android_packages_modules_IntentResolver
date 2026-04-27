@@ -46,4 +46,5 @@ public interface IChooserWrapper {
             @Nullable Intent replacementIntent);
     UserHandle getCurrentUserHandle();
     Executor getMainExecutor();
+    void handlePackagesChanged();
 }
