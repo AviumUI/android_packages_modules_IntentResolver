@@ -19,10 +19,12 @@ package com.android.intentresolver.tapsharing
 import android.content.ComponentName
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.intentresolver.Flags.FLAG_TAP_SHARE_NOTIFICATION
 import com.android.intentresolver.logging.EventLog
+import com.android.intentresolver.tapsharing.TapShareNotificationInteractor.Companion.MAX_SHOWS
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
@@ -32,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -50,6 +53,7 @@ class TapShareNotificationInteractorTest {
         mock<TapShareNotificationRepository>() {
             on { lastDismissedTimestamp } doReturn -1
             on { lastUsedTimestamp } doReturn -1
+            on { showsCount } doReturn 0
         }
 
     private val componentsInteractor =
@@ -71,6 +75,7 @@ class TapShareNotificationInteractorTest {
                 componentsInteractor,
                 mockRepository,
                 mockEventLog,
+                SavedStateHandle(),
             )
         testScheduler.runCurrent()
 
@@ -89,6 +94,7 @@ class TapShareNotificationInteractorTest {
                 componentsInteractor,
                 mockRepository,
                 mockEventLog,
+                SavedStateHandle(),
             )
         testScheduler.runCurrent()
 
@@ -107,6 +113,26 @@ class TapShareNotificationInteractorTest {
                 componentsInteractor,
                 mockRepository,
                 mockEventLog,
+                SavedStateHandle(),
+            )
+        testScheduler.runCurrent()
+
+        val states = testSubject.isServiceEnabled.take(1).toList()
+        assertThat(states).containsExactly(false)
+    }
+
+    @Test
+    @EnableFlags(FLAG_TAP_SHARE_NOTIFICATION)
+    fun notificationAvailability_showsCountExceeded_isUnavailable() = runTest {
+        mockRepository.stub { on { showsCount } doReturn MAX_SHOWS }
+        val testSubject =
+            TapShareNotificationInteractor(
+                backgroundScope,
+                StandardTestDispatcher(testScheduler),
+                componentsInteractor,
+                mockRepository,
+                mockEventLog,
+                SavedStateHandle(),
             )
         testScheduler.runCurrent()
 
@@ -126,6 +152,7 @@ class TapShareNotificationInteractorTest {
                 componentsInteractor,
                 mockRepository,
                 mockEventLog,
+                SavedStateHandle(),
             )
         testScheduler.runCurrent()
 
@@ -143,6 +170,7 @@ class TapShareNotificationInteractorTest {
                 componentsInteractor,
                 mockRepository,
                 mockEventLog,
+                SavedStateHandle(),
             )
         testScheduler.runCurrent()
 
@@ -161,6 +189,7 @@ class TapShareNotificationInteractorTest {
                 componentsInteractor,
                 mockRepository,
                 mockEventLog,
+                SavedStateHandle(),
             )
         testScheduler.runCurrent()
 
@@ -179,6 +208,7 @@ class TapShareNotificationInteractorTest {
                 componentsInteractor,
                 mockRepository,
                 mockEventLog,
+                SavedStateHandle(),
             )
         testScheduler.runCurrent()
 
@@ -186,5 +216,36 @@ class TapShareNotificationInteractorTest {
         testSubject.onShown()
 
         verify(mockEventLog, times(1)).logTapShareNotificationShown()
+    }
+
+    @Test
+    @EnableFlags(FLAG_TAP_SHARE_NOTIFICATION)
+    fun onShown_incrementsShowsCountAndUpdatesLastShownTimestamp() = runTest {
+        var showsCount = 2
+        mockRepository.stub {
+            on { this.showsCount } doReturn showsCount
+            on { this.showsCount = any() }
+                .then {
+                    showsCount = it.arguments[0] as Int
+                    null
+                }
+            on { lastShownTimestamp = any() }.then { null }
+        }
+        val testSubject =
+            TapShareNotificationInteractor(
+                backgroundScope,
+                StandardTestDispatcher(testScheduler),
+                componentsInteractor,
+                mockRepository,
+                mockEventLog,
+                SavedStateHandle(),
+            )
+        testScheduler.runCurrent()
+
+        testSubject.onShown()
+        testScheduler.runCurrent()
+
+        verify(mockRepository).showsCount = 3
+        verify(mockRepository).lastShownTimestamp = any()
     }
 }

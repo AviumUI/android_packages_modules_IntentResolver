@@ -21,7 +21,9 @@ import android.content.SharedPreferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.intentresolver.tapsharing.TapShareNotificationRepository.Companion.LAST_DISMISSED_TIMESTAMP_KEY
+import com.android.intentresolver.tapsharing.TapShareNotificationRepository.Companion.LAST_SHOWN_TIMESTAMP_KEY
 import com.android.intentresolver.tapsharing.TapShareNotificationRepository.Companion.PREFERENCE_NAME
+import com.android.intentresolver.tapsharing.TapShareNotificationRepository.Companion.SHOWS_COUNT_KEY
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -48,6 +50,8 @@ class TapShareNotificationRepositoryTest {
     fun setUp() {
         mockEditor.stub {
             on { putLong(eq(LAST_DISMISSED_TIMESTAMP_KEY), any()) } doReturn mockEditor
+            on { putInt(eq(SHOWS_COUNT_KEY), any()) } doReturn mockEditor
+            on { putLong(eq(LAST_SHOWN_TIMESTAMP_KEY), any()) } doReturn mockEditor
         }
     }
 
@@ -68,5 +72,39 @@ class TapShareNotificationRepositoryTest {
         }
 
         assertThat(testSubject.lastDismissedTimestamp).isEqualTo(dismissalTime)
+    }
+
+    @Test
+    fun saveLastShownTime_savesTime() {
+        val shownTime = 12345L
+        testSubject.lastShownTimestamp = shownTime
+
+        verify(mockEditor) { 1 * { putLong(LAST_SHOWN_TIMESTAMP_KEY, shownTime) } }
+        verify(mockEditor).apply()
+    }
+
+    @Test
+    fun getLastShownTime_returnsSavedTime() {
+        val shownTime = 23456L
+        mockPrefs.stub { on { getLong(eq(LAST_SHOWN_TIMESTAMP_KEY), any()) } doReturn shownTime }
+
+        assertThat(testSubject.lastShownTimestamp).isEqualTo(shownTime)
+    }
+
+    @Test
+    fun saveShowsCount_savesCount() {
+        val showsCount = 4
+        testSubject.showsCount = showsCount
+
+        verify(mockEditor) { 1 * { putInt(SHOWS_COUNT_KEY, showsCount) } }
+        verify(mockEditor).apply()
+    }
+
+    @Test
+    fun getShowsCount_returnsSavedCount() {
+        val showsCount = 3
+        mockPrefs.stub { on { getInt(eq(SHOWS_COUNT_KEY), any()) } doReturn showsCount }
+
+        assertThat(testSubject.showsCount).isEqualTo(showsCount)
     }
 }

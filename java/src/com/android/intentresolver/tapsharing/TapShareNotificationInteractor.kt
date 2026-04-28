@@ -16,9 +16,11 @@
 
 package com.android.intentresolver.tapsharing
 
+import androidx.lifecycle.SavedStateHandle
 import com.android.intentresolver.Flags.tapShareNotification
 import com.android.intentresolver.inject.Background
 import com.android.intentresolver.logging.EventLog
+import dagger.hilt.android.lifecycle.ActivityRetainedSavedState
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -45,15 +47,21 @@ constructor(
     private val componentsInteractor: TapShareComponentsInteractor,
     private val repository: TapShareNotificationRepository,
     private val eventLog: EventLog,
+    @param:ActivityRetainedSavedState private val savedStateHandle: SavedStateHandle,
 ) {
     private val isDismissed = MutableStateFlow(Tribool.Unknown)
-    private val isShownLogged = AtomicBoolean(false)
+    private val isShownLogged =
+        AtomicBoolean(savedStateHandle.get<Boolean>(IS_SHOWN_LOGGED_KEY) ?: false)
 
     init {
         if (tapShareNotification()) {
             scope.launch(bgDispatcher) {
                 isDismissed.tryEmit(
-                    treatDismissed(repository.lastDismissedTimestamp, repository.lastUsedTimestamp)
+                    treatDismissed(
+                            repository.lastDismissedTimestamp,
+                            repository.lastUsedTimestamp,
+                            repository.showsCount,
+                        )
                         .toTribool()
                 )
             }
@@ -95,7 +103,12 @@ constructor(
 
     fun onShown() {
         if (isShownLogged.compareAndSet(false, true)) {
+            savedStateHandle[IS_SHOWN_LOGGED_KEY] = true
             eventLog.logTapShareNotificationShown()
+            scope.launch(bgDispatcher) {
+                repository.showsCount++
+                repository.lastShownTimestamp = System.currentTimeMillis()
+            }
         }
     }
 
@@ -106,14 +119,19 @@ constructor(
         }
     }
 
-    private fun treatDismissed(lastDismissed: Long, lastUsed: Long): Boolean =
-        lastDismissed >= 0 || lastUsed >= 0
+    private fun treatDismissed(lastDismissed: Long, lastUsed: Long, showsCount: Int): Boolean =
+        lastDismissed >= 0 || lastUsed >= 0 || (!isShownLogged.get() && showsCount >= MAX_SHOWS)
 
     private suspend fun readServiceStatus(): Boolean {
         // TODO: replace with an actual logic
         return componentsInteractor.getEventService() != null &&
             componentsInteractor.getFulfillmentActivity() != null &&
             componentsInteractor.getEducationActivity() != null
+    }
+
+    companion object {
+        const val MAX_SHOWS = 3
+        private const val IS_SHOWN_LOGGED_KEY = "is_shown_logged"
     }
 
     private enum class Tribool {
