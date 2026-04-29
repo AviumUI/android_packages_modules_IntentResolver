@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,26 +63,28 @@ fun TapShareNotification(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
+        val spacing = 16.dp
         Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
         ) {
             // TODO: should it be async?
             Image(
                 painter = painterResource(R.drawable.tap_to_share_notification_icon),
                 contentDescription = null,
                 modifier =
-                    Modifier.size(56.dp)
+                    Modifier.padding(start = spacing, top = spacing, bottom = spacing)
+                        .size(56.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .align(Alignment.CenterVertically),
             )
 
             Column(
                 modifier =
-                    Modifier.weight(1f).padding(vertical = 2.dp).semantics(
-                        mergeDescendants = true
-                    ) {}
+                    Modifier.weight(1f)
+                        .padding(top = spacing, end = spacing, bottom = spacing)
+                        .semantics(mergeDescendants = true) {}
             ) {
                 Text(
                     text = stringResource(id = R.string.tap_to_share_notification_title),
@@ -89,6 +92,7 @@ fun TapShareNotification(
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                 )
+                Spacer(modifier = Modifier.size(8.dp))
                 Text(
                     text =
                         AnnotatedString.fromHtml(
@@ -101,12 +105,20 @@ fun TapShareNotification(
                 )
             }
 
-            IconButton(onClick = onCloseClick, modifier = Modifier.size(24.dp)) {
+            val tappableSize = 48.dp
+            val iconSize = 24.dp
+            val buttonSpacing = spacing - (tappableSize - iconSize) / 2
+            IconButton(
+                onClick = onCloseClick,
+                modifier =
+                    Modifier.size(tappableSize).padding(top = buttonSpacing, end = buttonSpacing),
+            ) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription =
                         stringResource(R.string.tap_to_share_notification_close_button_description),
                     tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }
