@@ -308,6 +308,7 @@ class FilesPlusTextContentPreviewUiTest {
         val checkbox = headlineRow.requireViewById<CheckBox>(R.id.include_text_action)
         assertThat(checkbox.visibility).isEqualTo(View.VISIBLE)
         assertThat(checkbox.isChecked).isTrue()
+        assertThat(testSubject.isTextToggleShown).isTrue()
     }
 
     @Test
@@ -342,6 +343,7 @@ class FilesPlusTextContentPreviewUiTest {
 
         val checkbox = headlineRow.requireViewById<CheckBox>(R.id.include_text_action)
         assertThat(checkbox.visibility).isNotEqualTo(View.VISIBLE)
+        assertThat(testSubject.isTextToggleShown).isFalse()
     }
 
     @Test

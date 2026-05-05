@@ -1958,10 +1958,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             finish();
         }
 
-        boolean includedExtraTextWhenSharingFile = mViewModel.isTextIncluded()
-                && mRequest.getCallerAllowsTextToggle()
-                && mChooserContentPreviewUi != null
-                && mChooserContentPreviewUi.hasFilesPlusTextContentPreviewUi();
+        boolean includedExtraTextWhenSharingFile =
+                mChooserContentPreviewUi.isTextToggleShown() && mViewModel.isTextIncluded();
         switch (selectionInfo.getTargetType()) {
             case ChooserListAdapter.TARGET_SERVICE:
                 getEventLog().logShareTargetSelected(
@@ -2068,7 +2066,9 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         // "image/png" and provides an alternative intent to share only the link with mime type
         // "text/uri". Should there be a target that accepts only the latter, the alternative intent
         // will be used and we don't want to exclude the link from it.
-        if (!mViewModel.isTextIncluded() && originalTargetIntent.filterEquals(targetIntent)) {
+        // Toggleable text should only be omitted when the user has been presented with the toggle.
+        if ((mChooserContentPreviewUi.isTextToggleShown() && !mViewModel.isTextIncluded())
+                && originalTargetIntent.filterEquals(targetIntent)) {
             targetIntent.removeExtra(Intent.EXTRA_TEXT);
         }
     }

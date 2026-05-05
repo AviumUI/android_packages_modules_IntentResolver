@@ -56,6 +56,11 @@ public abstract class ContentPreviewUi {
         // most implementations don't need.
     }
 
+    /** True if the user is presented with a checkbox to include/omit text in the share. */
+    public boolean isTextToggleShown() {
+        return false;
+    }
+
     protected static void updateViewWithImage(ImageView imageView, Bitmap image) {
         if (image == null) {
             imageView.setVisibility(View.GONE);
