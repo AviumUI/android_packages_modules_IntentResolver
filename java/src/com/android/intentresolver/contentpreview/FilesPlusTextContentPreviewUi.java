@@ -120,6 +120,11 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
         return displayInternal(layoutInflater, parent, headlineViewParent);
     }
 
+    @Override
+    public boolean isTextToggleShown() {
+        return mAllowTextToggle;
+    }
+
     public void updatePreviewMetadata(List<FileInfo> files) {
         boolean allImages = true;
         boolean allVideos = true;

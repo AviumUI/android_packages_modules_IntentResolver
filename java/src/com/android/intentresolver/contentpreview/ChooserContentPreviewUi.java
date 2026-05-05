@@ -237,6 +237,11 @@ public final class ChooserContentPreviewUi {
         mContentPreviewUi.setImageEditorCallback(callback);
     }
 
+    /** True if the user is presented with a checkbox to include/omit text in the share. */
+    public boolean isTextToggleShown() {
+        return mContentPreviewUi.isTextToggleShown();
+    }
+
     /**
      * Display a content preview of the specified {@code previewType} to preview the content of the
      * specified {@code intent}.
