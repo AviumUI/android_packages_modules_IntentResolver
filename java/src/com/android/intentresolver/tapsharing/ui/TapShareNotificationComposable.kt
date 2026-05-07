@@ -16,7 +16,6 @@
 
 package com.android.intentresolver.tapsharing.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,17 +33,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
+import com.airbnb.lottie.LottieProperty
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.airbnb.lottie.compose.rememberLottieDynamicProperties
+import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.android.intentresolver.R
 
 @Composable
@@ -69,15 +75,11 @@ fun TapShareNotification(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(spacing),
         ) {
-            // TODO: should it be async?
-            Image(
-                painter = painterResource(R.drawable.tap_to_share_notification_icon),
-                contentDescription = null,
-                modifier =
-                    Modifier.padding(start = spacing, top = spacing, bottom = spacing)
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .align(Alignment.CenterVertically),
+            TapShareAnimation(
+                Modifier.padding(start = spacing, top = spacing, bottom = spacing)
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .align(Alignment.CenterVertically)
             )
 
             Column(
@@ -123,4 +125,49 @@ fun TapShareNotification(
             }
         }
     }
+}
+
+@Composable
+private fun TapShareAnimation(modifier: Modifier = Modifier) {
+    val lottieComposition by
+        rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.Tap2ShareEDU_Banner))
+    val dynamicProperties =
+        rememberLottieDynamicProperties(
+            rememberLottieDynamicProperty(
+                property = LottieProperty.COLOR,
+                value = MaterialTheme.colorScheme.secondary.toArgb(),
+                keyPath = arrayOf(".Secondary", "**", "Fill 1"),
+            ),
+            rememberLottieDynamicProperty(
+                property = LottieProperty.COLOR,
+                value = MaterialTheme.colorScheme.secondary.toArgb(),
+                keyPath = arrayOf(".Secondary 2", "**", "Fill 1"),
+            ),
+            rememberLottieDynamicProperty(
+                property = LottieProperty.COLOR,
+                value = MaterialTheme.colorScheme.secondary.toArgb(),
+                keyPath = arrayOf(".Secondary 3", "**", "Fill 1"),
+            ),
+            rememberLottieDynamicProperty(
+                property = LottieProperty.COLOR,
+                value = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb(),
+                keyPath = arrayOf(".sContainerHighest", "**", "Fill 1"),
+            ),
+            rememberLottieDynamicProperty(
+                property = LottieProperty.COLOR,
+                value = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb(),
+                keyPath = arrayOf(".sContainerHighest 2", "**", "Fill 1"),
+            ),
+            rememberLottieDynamicProperty(
+                property = LottieProperty.COLOR,
+                value = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb(),
+                keyPath = arrayOf(".sContainerHighest 3", "**", "Fill 1"),
+            ),
+        )
+    LottieAnimation(
+        composition = lottieComposition,
+        iterations = 2,
+        dynamicProperties = dynamicProperties,
+        modifier = modifier,
+    )
 }
