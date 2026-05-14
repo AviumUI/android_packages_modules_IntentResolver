@@ -13,13 +13,6 @@ flag {
 }
 
 flag {
-  name: "shareousel_selection_shrink"
-  namespace: "intentresolver"
-  description: "Whether to shrink Shareousel items when they are selected."
-  bug: "361792274"
-}
-
-flag {
   name: "tap_share_notification"
   namespace: "intentresolver"
   description: "Whether to show Tap-to-Share education notification."
