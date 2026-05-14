@@ -114,7 +114,8 @@
     <string name="copy_text" msgid="1341801611046464360">"Metni kopyala"</string>
     <string name="copy_link" msgid="3822142723771306592">"Bağlantıyı kopyala"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Kapat"</string>
-    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"Yakındakilerle paylaşmak için dokunun"</string>
+    <!-- no translation found for tap_to_share_notification_title (8196657965639000290) -->
+    <skip />
     <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Her iki telefonun üst kısımları parlayana kadar üst üste getirin. &lt;a href=&gt;İşleyiş şekli&lt;/a&gt;"</string>
     <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Kapat"</string>
 </resources>

@@ -114,7 +114,8 @@
     <string name="copy_text" msgid="1341801611046464360">"ਲਿਖਤ ਕਾਪੀ ਕਰੋ"</string>
     <string name="copy_link" msgid="3822142723771306592">"ਲਿੰਕ ਕਾਪੀ ਕਰੋ"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"ਖਾਰਜ ਕਰੋ"</string>
-    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"ਨੇੜੇ-ਤੇੜੇ ਸਾਂਝਾ ਕਰਨ ਲਈ ਟੈਪ ਕਰੋ"</string>
+    <!-- no translation found for tap_to_share_notification_title (8196657965639000290) -->
+    <skip />
     <string name="tap_to_share_notification_message" msgid="5623089852789821782">"ਦੋਵਾਂ ਫ਼ੋਨਾਂ ਦੇ ਸਿਖਰਲੇ ਹਿੱਸੇ ਨੂੰ ਉਦੋਂ ਤੱਕ ਇੱਕ-ਦੂਜੇ ਦੇ ਉੱਪਰ ਰੱਖੋ, ਜਦੋਂ ਤੱਕ ਉਹ ਗਲੋ ਨਹੀਂ ਕਰਦੇ। &lt;a href=&gt;ਇਹ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ&lt;/a&gt;"</string>
     <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"ਬੰਦ ਕਰੋ"</string>
 </resources>

@@ -114,7 +114,8 @@
     <string name="copy_text" msgid="1341801611046464360">"ಪಠ್ಯವನ್ನು ಕಾಪಿ ಮಾಡಿ"</string>
     <string name="copy_link" msgid="3822142723771306592">"ಲಿಂಕ್ ಅನ್ನು ಕಾಪಿ ಮಾಡಿ"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"ವಜಾಗೊಳಿಸಿ"</string>
-    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"ಸಮೀಪದಲ್ಲಿರುವುದನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ಟ್ಯಾಪ್ ಮಾಡಿ"</string>
+    <!-- no translation found for tap_to_share_notification_title (8196657965639000290) -->
+    <skip />
     <string name="tap_to_share_notification_message" msgid="5623089852789821782">"ಎರಡೂ ಫೋನ್‌ಗಳು ಬೆಳಗುವವರೆಗೆ ಅವುಗಳ ಸ್ಕ್ರೀನ್‌ಗಳನ್ನು ಮೇಲ್ಮುಖವಾಗಿರುವಂತೆ ಇರಿಸಿ. &lt;a href=&gt;ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ&lt;/a&gt;"</string>
     <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"ಮುಚ್ಚಿರಿ"</string>
 </resources>

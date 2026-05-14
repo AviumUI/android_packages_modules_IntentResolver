@@ -114,7 +114,8 @@
     <string name="copy_text" msgid="1341801611046464360">"複製文字"</string>
     <string name="copy_link" msgid="3822142723771306592">"複製連結"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"關閉"</string>
-    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"輕按即可與鄰近裝置分享"</string>
+    <!-- no translation found for tap_to_share_notification_title (8196657965639000290) -->
+    <skip />
     <string name="tap_to_share_notification_message" msgid="5623089852789821782">"將兩支手機的頂端重疊，直到手機發光。&lt;a href=&gt;運作方式&lt;/a&gt;"</string>
     <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"關閉"</string>
 </resources>
