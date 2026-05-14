@@ -114,7 +114,8 @@
     <string name="copy_text" msgid="1341801611046464360">"मजकूर कॉपी करा"</string>
     <string name="copy_link" msgid="3822142723771306592">"लिंक कॉपी करा"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"डिसमिस करा"</string>
-    <string name="tap_to_share_notification_title" msgid="8876451849712191878">"जवळपास शेअर करण्यासाठी टॅप करा"</string>
+    <!-- no translation found for tap_to_share_notification_title (8196657965639000290) -->
+    <skip />
     <string name="tap_to_share_notification_message" msgid="5623089852789821782">"दोन्ही फोनचे वरील भाग ग्लो होईपर्यंत ते एकमेकांवर टेकवा. &lt;a href=&gt;हे कसे काम करते&lt;/a&gt;"</string>
     <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"बंद करा"</string>
 </resources>
