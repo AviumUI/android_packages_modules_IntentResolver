@@ -742,8 +742,10 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     private ResolverDrawerLayout initializeResolverDrawerLayout() {
         final ResolverDrawerLayout rdl = requireViewById(R.id.contentPanel);
         rdl.setOnDismissedListener(() -> {
-            // the drawer is already animated out, no need to run the window animation.
-            disableActivityCloseAnimation();
+            if (isInteractiveSession()) {
+                // the drawer is already animated out, no need to run the window animation.
+                disableActivityCloseAnimation();
+            }
             finish();
         });
 
