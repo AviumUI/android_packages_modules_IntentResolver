@@ -114,8 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"คัดลอกข้อความ"</string>
     <string name="copy_link" msgid="3822142723771306592">"คัดลอกลิงก์"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"ปิด"</string>
-    <!-- no translation found for tap_to_share_notification_title (8196657965639000290) -->
-    <skip />
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"แตะเพื่อแชร์ทันที"</string>
     <string name="tap_to_share_notification_message" msgid="5623089852789821782">"นำด้านบนของโทรศัพท์ทั้ง 2 เครื่องมาวางซ้อนกันจนกว่าจะมีแสงสว่างขึ้น &lt;a href=&gt;วิธีการทำงาน&lt;/a&gt;"</string>
     <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"ปิด"</string>
 </resources>
