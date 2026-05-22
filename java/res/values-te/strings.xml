@@ -114,8 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"టెక్స్ట్‌ను కాపీ చేయండి"</string>
     <string name="copy_link" msgid="3822142723771306592">"లింక్‌ను కాపీ చేయండి"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"విస్మరించండి"</string>
-    <!-- no translation found for tap_to_share_notification_title (8196657965639000290) -->
-    <skip />
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"ఇన్‌స్టంట్‌గా షేర్ చేసేందుకు ట్యాప్ చేయండి"</string>
     <string name="tap_to_share_notification_message" msgid="5623089852789821782">"రెండు ఫోన్‌లు వెలిగే వరకు వాటి పైభాగాలను ఒకదానిపై ఒకటి ఉంచండి. &lt;a href=&gt;ఇది ఎలా పనిచేస్తుంది&lt;/a&gt;"</string>
     <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"\'మూసివేయండి\' బటన్"</string>
 </resources>

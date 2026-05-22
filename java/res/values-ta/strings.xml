@@ -114,8 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"வார்த்தைகளை நகலெடுக்கும்"</string>
     <string name="copy_link" msgid="3822142723771306592">"இணைப்பை நகலெடுக்கும்"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"மூடும்"</string>
-    <!-- no translation found for tap_to_share_notification_title (8196657965639000290) -->
-    <skip />
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"உடனடியாகப் பகிர தட்டுதல்"</string>
     <string name="tap_to_share_notification_message" msgid="5623089852789821782">"இரண்டு மொபைல்களும் ஒளிரும் வரை அவற்றின் மேல்பகுதிகளை மிக நெருக்கமாக வைக்கவும். &lt;a href=&gt;இது செயல்படும் விதம்&lt;/a&gt;"</string>
     <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"மூடும்"</string>
 </resources>
