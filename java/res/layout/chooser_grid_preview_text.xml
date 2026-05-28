@@ -66,9 +66,9 @@
         android:maxLines="1"
         android:textAlignment="gravity"
         android:textDirection="locale"
-        android:textStyle="bold"
+        android:textStyle="normal"
         android:textColor="@color/content_preview_filename_text_color"
-        android:fontFamily="@androidprv:string/config_headlineFontFamily"/>
+        android:fontFamily="variable-label-medium"/>
 
     <TextView
         android:id="@+id/content_preview_text"
@@ -81,7 +81,8 @@
         android:layout_marginStart="@dimen/chooser_edge_margin_normal_half"
         app:layout_goneMarginStart="0dp"
         android:ellipsize="end"
-        android:fontFamily="@androidprv:string/config_headlineFontFamily"
+        android:fontFamily="variable-body-small"
+        android:textStyle="normal"
         android:textColor="@color/content_preview_text_color"
         android:textAlignment="gravity"
         android:textDirection="locale"

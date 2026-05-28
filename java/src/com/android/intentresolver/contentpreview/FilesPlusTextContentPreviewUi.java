@@ -20,7 +20,6 @@ import static com.android.intentresolver.contentpreview.ContentPreviewType.CONTE
 import static com.android.intentresolver.contentpreview.ContentPreviewType.CONTENT_PREVIEW_IMAGE;
 
 import android.content.res.Resources;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.util.PluralsMessageFormatter;
 import android.util.Size;
@@ -34,7 +33,6 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import com.android.intentresolver.R;
-import com.android.intentresolver.ui.FontStyles;
 import com.android.intentresolver.widget.ActionRow;
 import com.android.intentresolver.widget.ScrollableImagePreviewView;
 
@@ -226,8 +224,6 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
             View headlineView,
             ChooserContentPreviewUi.ActionFactory actionFactory) {
         final TextView textView = contentPreview.requireViewById(R.id.content_preview_text);
-        textView.setTypeface(
-                Typeface.create(FontStyles.GSF_LABEL_MEDIUM_BASELINE, Typeface.NORMAL));
         CheckBox includeText = headlineView.requireViewById(R.id.include_text_action);
         boolean isLink = HttpUriMatcher.isHttpUri(mText.toString());
         textView.setText(

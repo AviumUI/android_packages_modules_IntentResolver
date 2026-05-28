@@ -54,6 +54,8 @@
             android:ellipsize="end"
             android:linksClickable="false"
             android:textColor="@color/content_preview_text_color"
+            android:fontFamily="variable-label-medium"
+            android:textStyle="normal"
             android:textAppearance="@style/TextAppearance.ChooserDefault"/>
     </LinearLayout>
 

@@ -16,12 +16,9 @@
 
 package com.android.intentresolver.contentpreview;
 
-import static com.android.intentresolver.ui.FontStyles.GSF_BODY_SMALL_BASELINE;
-import static com.android.intentresolver.ui.FontStyles.GSF_LABEL_MEDIUM_BASELINE;
 import static com.android.intentresolver.util.UriFilters.isOwnedByCurrentUser;
 
 import android.content.res.Resources;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
@@ -115,15 +112,11 @@ class TextContentPreviewUi extends ContentPreviewUi {
 
         TextView textView = contentPreviewLayout.requireViewById(
                 R.id.content_preview_text);
-
-        textView.setTypeface(Typeface.create(GSF_BODY_SMALL_BASELINE, Typeface.NORMAL));
         textView.setText(
                 textView.getMaxLines() == 1 ? replaceLineBreaks(mSharingText) : mSharingText);
 
         TextView previewTitleView = contentPreviewLayout.requireViewById(
                 R.id.content_preview_title);
-        previewTitleView.setTypeface(
-                Typeface.create(GSF_LABEL_MEDIUM_BASELINE, Typeface.NORMAL));
         if (TextUtils.isEmpty(mPreviewTitle)) {
             previewTitleView.setVisibility(View.GONE);
         } else {
