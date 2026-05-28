@@ -21,7 +21,6 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@androidprv:id/content_preview_text_area"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"

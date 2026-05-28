@@ -180,7 +180,6 @@
                 android:visibility="gone">
             </TabWidget>
             <View
-                android:id="@androidprv:id/resolver_tab_divider"
                 android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
