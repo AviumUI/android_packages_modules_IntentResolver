@@ -19,7 +19,6 @@
 <!-- Layout Option: Text preview, with optional title and thumbnail -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -107,7 +106,7 @@
           android:layout_height="wrap_content"
           android:layout_gravity="center"
           android:tint="@color/content_preview_copy_icon_tint"
-          android:src="@androidprv:drawable/ic_menu_copy_material"
+          android:src="?android:attr/actionModeCopyDrawable"
           />
     </FrameLayout>
   </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1785,7 +1785,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     private void updateTabPadding() {
         if (mProfiles.getWorkProfilePresent()) {
-            View tabs = findViewById(com.android.internal.R.id.tabs);
+            View tabs = findViewById(android.R.id.tabs);
             float iconSize = getResources().getDimension(R.dimen.chooser_icon_size);
             // The entire width consists of icons or padding. Divide the item padding in half to get
             // paddingHorizontal.
@@ -2476,7 +2476,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         }
 
         if (mProfiles.getProfiles().size() > 1) {
-            offset += findViewById(com.android.internal.R.id.tabs).getHeight();
+            offset += findViewById(android.R.id.tabs).getHeight();
         }
 
         if (recyclerView.getVisibility() == View.VISIBLE) {
@@ -2639,7 +2639,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             return;
         }
         int elevatedViewResId = mProfiles.getWorkProfilePresent()
-                ? com.android.internal.R.id.tabs : R.id.chooser_header;
+                ? android.R.id.tabs : R.id.chooser_header;
         final View elevatedView = mResolverDrawerLayout.findViewById(elevatedViewResId);
         final float defaultElevation = elevatedView.getElevation();
         final float chooserHeaderScrollElevation =
