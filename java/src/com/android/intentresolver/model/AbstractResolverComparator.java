@@ -46,8 +46,6 @@ import java.util.Map;
 
 /**
  * Used to sort resolved activities in {@link ResolverListController}.
- *
- * @hide
  */
 public abstract class AbstractResolverComparator implements Comparator<ResolvedComponentInfo> {
 
