@@ -26,6 +26,7 @@ import static androidx.core.view.ViewKt.doOnNextLayout;
 import static androidx.lifecycle.LifecycleKt.getCoroutineScope;
 
 import static com.android.intentresolver.ChooserActionFactory.EDIT_SOURCE;
+import static com.android.intentresolver.Flags.appTargetsPeekOut;
 import static com.android.intentresolver.Flags.desktopUi;
 import static com.android.intentresolver.Flags.tapShareNotification;
 import static com.android.intentresolver.ext.CreationExtrasExtKt.replaceDefaultArgs;
@@ -2480,8 +2481,10 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         }
 
         if (recyclerView.getVisibility() == View.VISIBLE) {
+            int availableRows = rowsToShow;
             rowsToShow = Math.min(4, rowsToShow);
             boolean shouldShowExtraRow = shouldShowExtraRow(rowsToShow);
+            int height = 0;
             for (int i = 0, childCount = recyclerView.getChildCount();
                     i < childCount && rowsToShow > 0; i++) {
                 View child = recyclerView.getChildAt(i);
@@ -2489,12 +2492,15 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                         child.getLayoutParams()).getSpanIndex() != 0) {
                     continue;
                 }
-                int height = child.getHeight();
+                height = child.getHeight();
                 offset += height;
                 if (shouldShowExtraRow) {
                     offset += height;
                 }
                 rowsToShow--;
+            }
+            if (appTargetsPeekOut() && gridAdapter.getRowCount() > availableRows) {
+                offset += (int) (height * 0.3f);
             }
         } else {
             ViewGroup currentEmptyStateView =
