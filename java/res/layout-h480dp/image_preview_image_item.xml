@@ -17,7 +17,6 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     android:layout_width="wrap_content"
     android:layout_height="@dimen/chooser_preview_image_height_tall">
 
@@ -71,7 +70,7 @@
             android:layout_gravity="center"
             android:padding="4dp"
             android:tint="@color/materialColorOnSecondaryFixed"
-            android:src="@androidprv:drawable/ic_screenshot_edit"
+            android:src="@drawable/ic_screenshot_edit"
             />
     </FrameLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

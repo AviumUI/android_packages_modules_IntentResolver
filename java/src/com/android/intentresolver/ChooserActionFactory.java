@@ -329,7 +329,7 @@ public final class ChooserActionFactory implements ChooserContentPreviewUi.Actio
                 "",
                 resolveIntent);
         dri.getDisplayIconHolder().setDisplayIcon(
-                context.getDrawable(com.android.internal.R.drawable.ic_screenshot_edit));
+                context.getDrawable(R.drawable.ic_screenshot_edit));
         return dri;
     }
 
