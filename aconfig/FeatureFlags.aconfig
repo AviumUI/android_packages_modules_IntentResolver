@@ -25,3 +25,10 @@ flag {
   description: "Enable sticky value for include link checkbox in share sheet."
   bug: "459772076"
 }
+
+flag {
+  name: "app_targets_peek_out"
+  namespace: "intentresolver"
+  description: "Let all app targets row peek out to have more visibility"
+  bug: "502533282"
+}
