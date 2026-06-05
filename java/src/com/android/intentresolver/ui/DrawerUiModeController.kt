@@ -62,25 +62,36 @@ class DrawerUiModeController @Inject constructor(private val activity: Activity)
             insets: Insets,
         )
 
-        protected fun ResolverDrawerLayout.setViewsVisibility(
+        protected open fun setViewsVisibility(
+            drawer: ResolverDrawerLayout,
             dialogBottomDecor: Boolean,
             dragHandle: Boolean,
             exitButton: Boolean,
         ) {
-            findViewById<View>(R.id.dialog_bottom_decor)?.let { it.isVisible = dialogBottomDecor }
-            findViewById<View>(R.id.drag)?.let { it.isVisible = dragHandle }
-            findViewById<View>(R.id.exit_button)?.let { it.isVisible = exitButton }
+            with(drawer) {
+                findViewById<View>(R.id.dialog_bottom_decor)?.let {
+                    it.isVisible = dialogBottomDecor
+                }
+                findViewById<View>(R.id.drag)?.let { it.isVisible = dragHandle }
+                findViewById<View>(R.id.exit_button)?.let { it.isVisible = exitButton }
+            }
         }
     }
 
     private class BottomsheetMode : UiMode() {
+        private var isDragHandleEnabled: Boolean = true
+
         override fun configure(activity: Activity) {
+            isDragHandleEnabled =
+                activity.resources.getInteger(R.integer.chooser_header_for_preview_visibility) ==
+                    View.VISIBLE
             activity.chooserContainer?.setPadding(0, 0, 0, 0)
             val drawer = activity.drawer
             drawer.showAtTop = false
-            drawer.setViewsVisibility(
+            setViewsVisibility(
+                drawer,
                 dialogBottomDecor = false,
-                dragHandle = true,
+                dragHandle = isDragHandleEnabled,
                 exitButton =
                     drawer.context
                         ?.resources
@@ -108,6 +119,20 @@ class DrawerUiModeController @Inject constructor(private val activity: Activity)
                 lp.bottomMargin = 0
             }
         }
+
+        override fun setViewsVisibility(
+            drawer: ResolverDrawerLayout,
+            dialogBottomDecor: Boolean,
+            dragHandle: Boolean,
+            exitButton: Boolean,
+        ) {
+            super.setViewsVisibility(
+                drawer,
+                dialogBottomDecor,
+                isDragHandleEnabled && dragHandle,
+                exitButton,
+            )
+        }
     }
 
     private class DialogMode : UiMode() {
@@ -119,7 +144,8 @@ class DrawerUiModeController @Inject constructor(private val activity: Activity)
             }
             val drawer = activity.drawer
             drawer.showAtTop = true
-            drawer.setViewsVisibility(
+            setViewsVisibility(
+                drawer,
                 dialogBottomDecor = true,
                 dragHandle = false,
                 exitButton = true,
