@@ -17,7 +17,6 @@ package com.android.intentresolver.contentpreview.payloadtoggle.ui.composable
 
 import android.graphics.Bitmap
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -57,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -73,8 +71,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.intentresolver.Flags.shareouselScrollOffscreenSelections
-import com.android.intentresolver.Flags.shareouselSelectionShrink
 import com.android.intentresolver.R
 import com.android.intentresolver.contentpreview.payloadtoggle.domain.model.ValueUpdate
 import com.android.intentresolver.contentpreview.payloadtoggle.domain.model.getOrDefault
@@ -104,12 +100,9 @@ fun Shareousel(viewModel: ShareouselViewModel) {
 
 @Composable
 private fun Shareousel(viewModel: ShareouselViewModel, keySet: PreviewsModel) {
-    Column(
-        modifier =
-            Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(vertical = 16.dp)
-    ) {
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer).padding()) {
         PreviewCarousel(keySet, viewModel)
+        Spacer(Modifier.height(8.dp))
         ActionCarousel(viewModel)
     }
 }
@@ -210,15 +203,13 @@ private fun PreviewCarouselItems(
                     /* scope = */ rememberCoroutineScope(),
                 )
 
-            if (shareouselScrollOffscreenSelections()) {
-                ScrollOffscreenSelectionsEffect(
-                    index = index,
-                    previewModel = model,
-                    isSelected = previewModel.isSelected,
-                    state = state,
-                    measurements = measurements,
-                )
-            }
+            ScrollOffscreenSelectionsEffect(
+                index = index,
+                previewModel = model,
+                isSelected = previewModel.isSelected,
+                state = state,
+                measurements = measurements,
+            )
 
             ShareouselCard(
                 viewModel = previewModel,
@@ -300,10 +291,6 @@ private fun ShareouselCard(
                     }
                     .testTag(viewModel.testTag)
                     .clickable { scope.launch { viewModel.setSelected(!selected) } }
-                    .conditional(shareouselSelectionShrink()) {
-                        val selectionScale by animateFloatAsState(if (selected) 0.95f else 1f)
-                        scale(selectionScale)
-                    }
                     .clip(RoundedCornerShape(size = 12.dp)),
         ) { state ->
             if (state is ValueUpdate.Value) {
@@ -390,7 +377,7 @@ private fun PlaceholderBox(aspectRatio: Float) {
 private fun ActionCarousel(viewModel: ShareouselViewModel) {
     val actions by viewModel.actions.collectAsStateWithLifecycle(initialValue = emptyList())
     if (actions.isNotEmpty()) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(8.dp))
         val visibilityFlow = viewModel.hasSelectedItems
         val visibility by visibilityFlow.collectAsStateWithLifecycle(true)
         val height = 32.dp

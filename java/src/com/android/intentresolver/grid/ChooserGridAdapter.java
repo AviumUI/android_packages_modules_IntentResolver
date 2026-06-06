@@ -16,33 +16,27 @@
 
 package com.android.intentresolver.grid;
 
-import static com.android.intentresolver.Flags.useSingleRowForShortcuts;
-
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
-import android.app.ActivityManager;
 import android.content.Context;
 import android.database.DataSetObserver;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.View.MeasureSpec;
-import android.view.View.OnClickListener;
 import android.view.ViewGroup;
 import android.view.ViewGroup.LayoutParams;
 import android.view.animation.DecelerateInterpolator;
-import android.widget.Space;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.intentresolver.ChooserListAdapter;
 import com.android.intentresolver.R;
 import com.android.intentresolver.ResolverListAdapter.ViewHolder;
-
-import com.google.android.collect.Lists;
+import com.android.intentresolver.TargetSelectionInfo;
+import com.android.intentresolver.chooser.TargetInfo;
 
 /**
  * Adapter for all types of items and targets in ShareSheet.
@@ -50,13 +44,17 @@ import com.google.android.collect.Lists;
  * row level by this adapter but not on the item level. Individual targets within the row are
  * handled by {@link ChooserListAdapter}
  */
-public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+public final class ChooserGridAdapter
+        extends RecyclerView.Adapter<RecyclerView.ViewHolder>
+        implements DividerGridAdapter{
 
     /**
      * The transition time between placeholders for direct share to a message
      * indicating that none are available.
      */
     public static final int NO_DIRECT_SHARE_ANIM_IN_MILLIS = 200;
+
+    private static final int MAX_LOG_RANK_POSITION = 12;
 
     /**
      * Injectable interface for any considerations that should be delegated to other components
@@ -68,7 +66,7 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
      */
     public interface ChooserActivityDelegate {
         /** Notify the client that the item with the selected {@code itemIndex} was selected. */
-        void onTargetSelected(int itemIndex);
+        void onTargetSelected(TargetSelectionInfo selectionInfo);
 
         /**
          * Notify the client that the item with the selected {@code itemIndex} was
@@ -79,31 +77,23 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
 
     private static final int VIEW_TYPE_DIRECT_SHARE = 0;
     private static final int VIEW_TYPE_NORMAL = 1;
-    private static final int VIEW_TYPE_AZ_LABEL = 4;
     private static final int VIEW_TYPE_CALLER_AND_RANK = 5;
-    private static final int VIEW_TYPE_FOOTER = 6;
 
     private final ChooserActivityDelegate mChooserActivityDelegate;
     private final ChooserListAdapter mChooserListAdapter;
     private final LayoutInflater mLayoutInflater;
 
     private final int mMaxTargetsPerRow;
-    private final boolean mShouldShowContentPreview;
+    private final boolean mShouldShowDirectTargets;
     private final int mChooserRowTextOptionTranslatePixelSize;
-    @Nullable
-    private RecyclerView mRecyclerView;
 
     private int mChooserTargetWidth = 0;
-
-    private int mFooterHeight = 0;
-
-    private boolean mAzLabelVisibility = false;
 
     public ChooserGridAdapter(
             Context context,
             ChooserActivityDelegate chooserActivityDelegate,
             ChooserListAdapter wrappedAdapter,
-            boolean shouldShowContentPreview,
+            boolean shouldShowDirectTargets,
             int maxTargetsPerRow) {
         super();
 
@@ -112,7 +102,7 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
         mChooserListAdapter = wrappedAdapter;
         mLayoutInflater = LayoutInflater.from(context);
 
-        mShouldShowContentPreview = shouldShowContentPreview;
+        mShouldShowDirectTargets = shouldShowDirectTargets;
         mMaxTargetsPerRow = maxTargetsPerRow;
 
         mChooserRowTextOptionTranslatePixelSize = context.getResources().getDimensionPixelSize(
@@ -131,25 +121,6 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
                 notifyDataSetChanged();
             }
         });
-    }
-
-    @Override
-    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
-        mRecyclerView = recyclerView;
-    }
-
-    @Override
-    public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
-        mRecyclerView = null;
-    }
-
-    public void setFooterHeight(int height) {
-        if (mFooterHeight != height) {
-            mFooterHeight = height;
-            // we always have at least one view, the footer, see getItemCount() and
-            // getFooterRowCount()
-            notifyItemChanged(getItemCount() - 1);
-        }
     }
 
     /**
@@ -176,15 +147,10 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
         return (int) (
                 getServiceTargetRowCount()
                         + getCallerAndRankedTargetRowCount()
-                        + getAzLabelRowCount()
                         + Math.ceil(
                         (float) mChooserListAdapter.getAlphaTargetCount()
                                 / mMaxTargetsPerRow)
             );
-    }
-
-    public int getFooterRowCount() {
-        return 1;
     }
 
     public int getCallerAndRankedTargetRowCount() {
@@ -196,95 +162,37 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
     // There can be at most one row in the listview, that is internally
     // a ViewGroup with 2 rows
     public int getServiceTargetRowCount() {
-        if (mShouldShowContentPreview && !ActivityManager.isLowRamDeviceStatic()) {
+        if (mShouldShowDirectTargets) {
             return 1;
         }
         return 0;
-    }
-
-    public int getAzLabelRowCount() {
-        // Only show a label if the a-z list is showing
-        return (mChooserListAdapter.getAlphaTargetCount() > 0) ? 1 : 0;
-    }
-
-    private int getAzLabelRowPosition() {
-        int azRowCount = getAzLabelRowCount();
-        if (azRowCount == 0) {
-            return -1;
-        }
-
-        return getServiceTargetRowCount()
-                + getCallerAndRankedTargetRowCount();
     }
 
     @Override
     public int getItemCount() {
         return getServiceTargetRowCount()
                 + getCallerAndRankedTargetRowCount()
-                + getAzLabelRowCount()
-                + mChooserListAdapter.getAlphaTargetCount()
-                + getFooterRowCount();
+                + mChooserListAdapter.getAlphaTargetCount();
     }
 
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        switch (viewType) {
-            case VIEW_TYPE_AZ_LABEL:
-                return new ItemViewHolder(
-                        createAzLabelView(parent),
-                        viewType,
-                        null,
-                        null);
-            case VIEW_TYPE_NORMAL:
-                return new ItemViewHolder(
-                        mChooserListAdapter.createView(parent),
-                        viewType,
-                        mChooserActivityDelegate::onTargetSelected,
-                        mChooserActivityDelegate::onTargetLongPressed);
-            case VIEW_TYPE_DIRECT_SHARE:
-            case VIEW_TYPE_CALLER_AND_RANK:
-                return createItemGroupViewHolder(viewType, parent);
-            case VIEW_TYPE_FOOTER:
-                Space sp = new Space(parent.getContext());
-                sp.setLayoutParams(new RecyclerView.LayoutParams(
-                        LayoutParams.MATCH_PARENT, mFooterHeight));
-                return new FooterViewHolder(sp, viewType);
-            default:
-                // Since we catch all possible viewTypes above, no chance this is being called.
-                throw new IllegalStateException("unmatched view type");
-        }
-    }
-
-    /**
-     * Set the app divider's visibility, when it's present.
-     */
-    public void setAzLabelVisibility(boolean isVisible) {
-        if (mAzLabelVisibility == isVisible) {
-            return;
-        }
-        mAzLabelVisibility = isVisible;
-        int azRowPos = getAzLabelRowPosition();
-        if (azRowPos >= 0) {
-            if (mRecyclerView != null) {
-                for (int i = 0, size = mRecyclerView.getChildCount(); i < size; i++) {
-                    View child = mRecyclerView.getChildAt(i);
-                    if (mRecyclerView.getChildAdapterPosition(child) == azRowPos) {
-                        child.setVisibility(isVisible ? View.VISIBLE : View.GONE);
-                    }
-                }
-                return;
-            }
-            notifyItemChanged(azRowPos);
-        }
+        return switch (viewType) {
+            case VIEW_TYPE_NORMAL -> new ItemViewHolder(
+                    mChooserListAdapter.createView(parent),
+                    viewType,
+                    (which) -> notifyTargetSelected(which),
+                    mChooserActivityDelegate::onTargetLongPressed);
+            case VIEW_TYPE_DIRECT_SHARE, VIEW_TYPE_CALLER_AND_RANK -> createItemGroupViewHolder(
+                    viewType, parent);
+            // Since we catch all possible viewTypes above, no chance this is being called.
+            default -> throw new IllegalStateException("unmatched view type");
+        };
     }
 
     @Override
-    public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
-        if (holder.getItemViewType() == VIEW_TYPE_AZ_LABEL) {
-            holder.itemView.setVisibility(
-                    mAzLabelVisibility ? View.VISIBLE : View.INVISIBLE);
-        }
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         int viewType = ((ViewHolderBase) holder).getViewType();
         switch (viewType) {
             case VIEW_TYPE_DIRECT_SHARE:
@@ -305,16 +213,11 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
 
         countSum += (count = getServiceTargetRowCount());
         if (count > 0 && position < countSum) {
-            return useSingleRowForShortcuts() ? VIEW_TYPE_CALLER_AND_RANK : VIEW_TYPE_DIRECT_SHARE;
+            return VIEW_TYPE_DIRECT_SHARE;
         }
 
         countSum += (count = getCallerAndRankedTargetRowCount());
         if (count > 0 && position < countSum) return VIEW_TYPE_CALLER_AND_RANK;
-
-        countSum += (count = getAzLabelRowCount());
-        if (count > 0 && position < countSum) return VIEW_TYPE_AZ_LABEL;
-
-        if (position == getItemCount() - 1) return VIEW_TYPE_FOOTER;
 
         return VIEW_TYPE_NORMAL;
     }
@@ -323,11 +226,14 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
         return mChooserListAdapter.getPositionTargetType(getListPosition(position));
     }
 
-    private View createAzLabelView(ViewGroup parent) {
-        return mLayoutInflater.inflate(R.layout.chooser_az_label_row, parent, false);
+    @Override
+    public boolean hasDividerAboveRow(int firstRowPos) {
+        return firstRowPos > 0
+                && getItemViewType(firstRowPos) == VIEW_TYPE_NORMAL
+                && getItemViewType(firstRowPos - 1) == VIEW_TYPE_CALLER_AND_RANK;
     }
 
-    private ItemGroupViewHolder loadViewsIntoGroup(ItemGroupViewHolder holder) {
+    private void loadViewsIntoGroup(ItemGroupViewHolder holder) {
         final int spec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
         final int exactSpec = MeasureSpec.makeMeasureSpec(mChooserTargetWidth, MeasureSpec.EXACTLY);
         int columnCount = holder.getColumnCount();
@@ -337,12 +243,8 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
         for (int i = 0; i < columnCount; i++) {
             final View v = mChooserListAdapter.createView(holder.getRowByIndex(i));
             final int column = i;
-            v.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    mChooserActivityDelegate.onTargetSelected(holder.getItemIndex(column));
-                }
-            });
+            v.setOnClickListener(
+                    v2 -> notifyTargetSelected(holder.getItemIndex(column)));
 
             // Show menu for both direct share and app share targets after long click.
             v.setOnLongClickListener(v1 -> {
@@ -380,7 +282,44 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
         }
 
         viewGroup.setTag(holder);
-        return holder;
+    }
+
+    private void notifyTargetSelected(int which) {
+        TargetInfo targetInfo =
+                mChooserListAdapter.targetInfoForPosition(which, /*filtered = */ true);
+        if (targetInfo == null || targetInfo.isNotSelectableTargetInfo()) {
+            return;
+        }
+        int targetType = mChooserListAdapter.getCount() > 0
+                ? mChooserListAdapter.getPositionTargetType(which)
+                : ChooserListAdapter.TARGET_BAD;
+        boolean isCallerOrStandard = (targetType == ChooserListAdapter.TARGET_CALLER)
+                || (targetType == ChooserListAdapter.TARGET_STANDARD);
+        TargetSelectionInfo selectionInfo = new TargetSelectionInfo(
+                targetInfo,
+                targetType,
+                /*position = */ isCallerOrStandard
+                ? which - mChooserListAdapter.getSurfacedTargetInfo().size()
+                : which,
+                /* directTargetAlsoRanked= */ targetType == ChooserListAdapter.TARGET_SERVICE
+                ? getRankedPosition(mChooserListAdapter, targetInfo)
+                : -1);
+        mChooserActivityDelegate.onTargetSelected(selectionInfo);
+    }
+
+    private static int getRankedPosition(ChooserListAdapter listAdapter, TargetInfo targetInfo) {
+        String targetPackageName =
+                targetInfo.getChooserTargetComponentName().getPackageName();
+        int maxRankedResults = Math.min(
+                listAdapter.getDisplayResolveInfoCount(), MAX_LOG_RANK_POSITION);
+
+        for (int i = 0; i < maxRankedResults; i++) {
+            if (listAdapter.getDisplayResolveInfo(i)
+                    .getResolveInfo().activityInfo.packageName.equals(targetPackageName)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private void setViewBounds(View view, int widthPx, int heightPx) {
@@ -395,30 +334,17 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
     }
 
     ItemGroupViewHolder createItemGroupViewHolder(int viewType, ViewGroup parent) {
+        ViewGroup row = (ViewGroup) mLayoutInflater.inflate(
+                R.layout.chooser_row, parent, false);
         if (viewType == VIEW_TYPE_DIRECT_SHARE) {
-            ViewGroup parentGroup = (ViewGroup) mLayoutInflater.inflate(
-                    R.layout.chooser_row_direct_share, parent, false);
-            ViewGroup row1 = (ViewGroup) mLayoutInflater.inflate(
-                    R.layout.chooser_row, parentGroup, false);
-            ViewGroup row2 = (ViewGroup) mLayoutInflater.inflate(
-                    R.layout.chooser_row, parentGroup, false);
-            parentGroup.addView(row1);
-            parentGroup.addView(row2);
-
-            DirectShareViewHolder directShareViewHolder = new DirectShareViewHolder(parentGroup,
-                    Lists.newArrayList(row1, row2), mMaxTargetsPerRow, viewType);
-            loadViewsIntoGroup(directShareViewHolder);
-
-            return directShareViewHolder;
-        } else {
-            ViewGroup row = (ViewGroup) mLayoutInflater.inflate(
-                    R.layout.chooser_row, parent, false);
-            ItemGroupViewHolder holder =
-                    new SingleRowViewHolder(row, mMaxTargetsPerRow, viewType);
-            loadViewsIntoGroup(holder);
-
-            return holder;
+            // The a11y delegate uses id to distinguish between a direct share and a suggested apps
+            // rows.
+            row.setId(R.id.shortcuts_container);
         }
+        ItemGroupViewHolder holder =
+                new SingleRowViewHolder(row, mMaxTargetsPerRow, viewType);
+        loadViewsIntoGroup(holder);
+        return holder;
     }
 
     /**
@@ -431,12 +357,6 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
         // Merge caller and ranked standard into a single row
         int positionType = mChooserListAdapter.getPositionTargetType(rowPosition);
         if (positionType == ChooserListAdapter.TARGET_CALLER) {
-            return ChooserListAdapter.TARGET_STANDARD;
-        }
-
-        // If an A-Z label is shown, prevent a separator from appearing by making the A-Z
-        // row type the same as the suggestion row type
-        if (getAzLabelRowCount() > 0 && positionType == ChooserListAdapter.TARGET_STANDARD_AZ) {
             return ChooserListAdapter.TARGET_STANDARD;
         }
 
@@ -463,7 +383,7 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
 
         if (end == start && mChooserListAdapter.getItem(start).isEmptyTargetInfo()) {
             final TextView textView = viewGroup.findViewById(
-                    com.android.internal.R.id.chooser_row_text_option);
+                    R.id.chooser_row_text_option);
 
             if (textView.getVisibility() != View.VISIBLE) {
                 textView.setAlpha(0.0f);
@@ -516,7 +436,7 @@ public final class ChooserGridAdapter extends RecyclerView.Adapter<RecyclerView.
             return serviceCount + position * mMaxTargetsPerRow;
         }
 
-        position -= getAzLabelRowCount() + callerAndRankedRows;
+        position -= callerAndRankedRows;
 
         return callerAndRankedCount + serviceCount + position;
     }

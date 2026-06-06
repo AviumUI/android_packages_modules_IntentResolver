@@ -1,11 +1,11 @@
 /*
- * Copyright (C) 2022 The Android Open Source Project
+ * Copyright 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      https://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,15 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.intentresolver.grid;
+package com.android.intentresolver
 
-import android.view.View;
+import com.android.intentresolver.chooser.TargetInfo
 
-/**
- * A footer on the list, to support scrolling behavior below the navbar.
- */
-public final class FooterViewHolder extends ViewHolderBase {
-    public FooterViewHolder(View itemView, int viewType) {
-        super(itemView, viewType);
-    }
-}
+data class TargetSelectionInfo(
+    val targetInfo: TargetInfo,
+    val targetType: Int,
+    val position: Int,
+    val directTargetAlsoRanked: Int,
+)

@@ -57,7 +57,7 @@
     <string name="more_files" msgid="1043875756612339842">"{count,plural, =1{# fitxer més}many{# de fitxers més}other{# fitxers més}}"</string>
     <string name="sharing_text" msgid="8137537443603304062">"S\'està compartint text"</string>
     <string name="sharing_link" msgid="2307694372813942916">"S\'està compartint un enllaç"</string>
-    <string name="sharing_images" msgid="5251443722186962006">"{count,plural, =1{S\'està compartint una imatge}many{S\'estan compartint # d\'imatges}other{S\'estan compartint # imatges}}"</string>
+    <string name="sharing_images" msgid="5251443722186962006">"{count,plural, =1{Es compartirà una imatge}many{Es compartiran # d\'imatges}other{Es compartiran # imatges}}"</string>
     <string name="sharing_videos" msgid="3583423190182877434">"{count,plural, =1{S\'està compartint un vídeo}many{S\'estan compartint # de vídeos}other{S\'estan compartint # vídeos}}"</string>
     <string name="sharing_files" msgid="1275646542246028823">"{count,plural, =1{S\'està compartint # fitxer}many{S\'estan compartint # de fitxers}other{S\'estan compartint # fitxers}}"</string>
     <string name="select_items_to_share" msgid="1026071777275022579">"Selecciona els elements que vols compartir"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"Copia el text"</string>
     <string name="copy_link" msgid="3822142723771306592">"Copia l\'enllaç"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Ignora"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"Toca per compartir a l\'instant"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Superposa la part superior dels dos telèfons fins que s\'il·luminin. &lt;a href=&gt;Com funciona&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Tanca"</string>
 </resources>

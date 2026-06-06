@@ -363,4 +363,11 @@
 
     <!-- The content description label for the exit button. [CHAR_LIMIT=NONE] -->
     <string name="exit_button_label">Dismiss</string>
+
+    <!-- A discoverability notification chip title for the tap-to-share functionality. [CHAR_LIMIT=NONE] -->
+    <string name="tap_to_share_notification_title">Tap to share instantly</string>
+    <!-- A discoverability notification chip message for the tap-to-share functionality. [CHAR_LIMIT=NONE] -->
+    <string name="tap_to_share_notification_message">Overlap the top of both phones until they glow. <![CDATA[<a href="">How it works</a>]]></string>
+    <!-- A content description for the close button (a cross icon). [CHAR_LIMIT=NONE] -->
+    <string name="tap_to_share_notification_close_button_description">Close</string>
 </resources>

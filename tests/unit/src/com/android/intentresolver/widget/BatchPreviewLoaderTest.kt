@@ -19,12 +19,9 @@ package com.android.intentresolver.widget
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Size
-import com.android.intentresolver.captureMany
-import com.android.intentresolver.mock
 import com.android.intentresolver.widget.ScrollableImagePreviewView.BatchPreviewLoader
 import com.android.intentresolver.widget.ScrollableImagePreviewView.Preview
 import com.android.intentresolver.widget.ScrollableImagePreviewView.PreviewType
-import com.android.intentresolver.withArgCaptor
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -40,9 +37,11 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import org.mockito.Mockito.atLeast
-import org.mockito.Mockito.times
-import org.mockito.Mockito.verify
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeast
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BatchPreviewLoaderTest {
@@ -73,16 +72,17 @@ class BatchPreviewLoaderTest {
             BatchPreviewLoader(
                 imageLoader,
                 previews(uriOne, uriTwo),
-                previewSize,
                 totalItemCount = 2,
                 onUpdate,
-                onCompletion
+                onCompletion,
             )
-        testSubject.loadAspectRatios(200) { _, _, _ -> 100 }
+        testSubject.loadAspectRatios(200, previewSize) { _, _, _ -> 100 }
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(onCompletion, times(1)).invoke()
-        val list = withArgCaptor { verify(onUpdate, times(1)).invoke(capture()) }.map { it.uri }
+        val captor = argumentCaptor<List<Preview>>()
+        verify(onUpdate, times(1)).invoke(captor.capture())
+        val list = captor.firstValue.map { it.uri }
         assertThat(list).containsExactly(uriOne, uriTwo).inOrder()
     }
 
@@ -97,16 +97,17 @@ class BatchPreviewLoaderTest {
             BatchPreviewLoader(
                 imageLoader,
                 previews(uriOne, uriTwo, uriThree),
-                previewSize,
                 totalItemCount = 3,
                 onUpdate,
-                onCompletion
+                onCompletion,
             )
-        testSubject.loadAspectRatios(200) { _, _, _ -> 100 }
+        testSubject.loadAspectRatios(200, previewSize) { _, _, _ -> 100 }
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(onCompletion, times(1)).invoke()
-        val list = withArgCaptor { verify(onUpdate, times(1)).invoke(capture()) }.map { it.uri }
+        val captor = argumentCaptor<List<Preview>>()
+        verify(onUpdate, times(1)).invoke(captor.capture())
+        val list = captor.firstValue.map { it.uri }
         assertThat(list).containsExactly(uriOne, uriThree).inOrder()
     }
 
@@ -126,20 +127,15 @@ class BatchPreviewLoaderTest {
             }
         imageLoader.setUriLoadingOrder(*loadingOrder)
         val testSubject =
-            BatchPreviewLoader(
-                imageLoader,
-                previews(*uris),
-                previewSize,
-                uris.size,
-                onUpdate,
-                onCompletion
-            )
-        testSubject.loadAspectRatios(200) { _, _, _ -> 100 }
+            BatchPreviewLoader(imageLoader, previews(*uris), uris.size, onUpdate, onCompletion)
+        testSubject.loadAspectRatios(200, previewSize) { _, _, _ -> 100 }
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(onCompletion, times(1)).invoke()
+        val captor = argumentCaptor<List<Preview>>()
+        verify(onUpdate, atLeast(1)).invoke(captor.capture())
         val list =
-            captureMany { verify(onUpdate, atLeast(1)).invoke(capture()) }
+            captor.allValues
                 .fold(ArrayList<Preview>()) { acc, update -> acc.apply { addAll(update) } }
                 .map { it.uri }
         assertThat(list).containsExactly(*uris).inOrder()
@@ -162,20 +158,15 @@ class BatchPreviewLoaderTest {
         val expectedUris = Array(uris.size / 2) { createUri(it * 2 + 1) }
         imageLoader.setUriLoadingOrder(*loadingOrder)
         val testSubject =
-            BatchPreviewLoader(
-                imageLoader,
-                previews(*uris),
-                previewSize,
-                uris.size,
-                onUpdate,
-                onCompletion
-            )
-        testSubject.loadAspectRatios(200) { _, _, _ -> 100 }
+            BatchPreviewLoader(imageLoader, previews(*uris), uris.size, onUpdate, onCompletion)
+        testSubject.loadAspectRatios(200, previewSize) { _, _, _ -> 100 }
         dispatcher.scheduler.advanceUntilIdle()
 
         verify(onCompletion, times(1)).invoke()
+        val captor = argumentCaptor<List<Preview>>()
+        verify(onUpdate, atLeast(1)).invoke(captor.capture())
         val list =
-            captureMany { verify(onUpdate, atLeast(1)).invoke(capture()) }
+            captor.allValues
                 .fold(ArrayList<Preview>()) { acc, update -> acc.apply { addAll(update) } }
                 .map { it.uri }
         assertThat(list).containsExactly(*expectedUris).inOrder()

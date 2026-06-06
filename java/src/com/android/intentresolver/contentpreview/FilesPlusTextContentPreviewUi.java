@@ -20,7 +20,6 @@ import static com.android.intentresolver.contentpreview.ContentPreviewType.CONTE
 import static com.android.intentresolver.contentpreview.ContentPreviewType.CONTENT_PREVIEW_IMAGE;
 
 import android.content.res.Resources;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.util.PluralsMessageFormatter;
 import android.util.Size;
@@ -34,7 +33,6 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import com.android.intentresolver.R;
-import com.android.intentresolver.ui.FontStyles;
 import com.android.intentresolver.widget.ActionRow;
 import com.android.intentresolver.widget.ScrollableImagePreviewView;
 
@@ -64,6 +62,7 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
     private final boolean mIsSingleImage;
     private final int mFileCount;
     private final boolean mAllowTextToggle;
+    private final boolean mIsTextIncluded;
     private ViewGroup mContentPreviewView;
     private View mHeadliveView;
     private boolean mIsMetadataUpdated = false;
@@ -84,7 +83,8 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
             MimeTypeClassifier typeClassifier,
             HeadlineGenerator headlineGenerator,
             @Nullable CharSequence metadata,
-            boolean allowTextToggle) {
+            boolean allowTextToggle,
+            boolean isTextIncluded) {
         if (isSingleImage && fileCount != 1) {
             throw new IllegalArgumentException(
                     "fileCount = " + fileCount + " and isSingleImage = true");
@@ -100,6 +100,7 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
         mHeadlineGenerator = headlineGenerator;
         mMetadata = metadata;
         mAllowTextToggle = allowTextToggle;
+        mIsTextIncluded = isTextIncluded;
     }
 
     @Override
@@ -115,6 +116,11 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
             View headlineViewParent) {
         mPreviewSize = resources.getDimensionPixelSize(R.dimen.width_text_image_preview_size);
         return displayInternal(layoutInflater, parent, headlineViewParent);
+    }
+
+    @Override
+    public boolean isTextToggleShown() {
+        return mAllowTextToggle;
     }
 
     public void updatePreviewMetadata(List<FileInfo> files) {
@@ -145,7 +151,7 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
         inflateHeadline(mHeadliveView);
 
         final ActionRow actionRow =
-                mContentPreviewView.findViewById(com.android.internal.R.id.chooser_action_row);
+                mContentPreviewView.findViewById(R.id.chooser_action_row);
         List<ActionRow.Action> actions = mActionFactory.createCustomActions();
         actionRow.setActions(actions);
 
@@ -218,23 +224,22 @@ class FilesPlusTextContentPreviewUi extends ContentPreviewUi {
             View headlineView,
             ChooserContentPreviewUi.ActionFactory actionFactory) {
         final TextView textView = contentPreview.requireViewById(R.id.content_preview_text);
-        textView.setTypeface(
-                Typeface.create(FontStyles.GSF_LABEL_MEDIUM_BASELINE, Typeface.NORMAL));
         CheckBox includeText = headlineView.requireViewById(R.id.include_text_action);
         boolean isLink = HttpUriMatcher.isHttpUri(mText.toString());
-        textView.setText(mText);
+        textView.setText(
+                mIsTextIncluded ? mText : getNoTextString(contentPreview.getResources()));
 
-        final Consumer<Boolean> shareTextAction = actionFactory.getExcludeSharedTextAction();
-        includeText.setChecked(true);
+        final Consumer<Boolean> shareTextAction = actionFactory.getIncludeSharedTextAction();
+        includeText.setChecked(mIsTextIncluded);
         includeText.setText(isLink ? R.string.include_link : R.string.include_text);
-        shareTextAction.accept(false);
+        shareTextAction.accept(mIsTextIncluded);
         includeText.setOnCheckedChangeListener((view, isChecked) -> {
             if (isChecked) {
                 textView.setText(mText);
             } else {
                 textView.setText(getNoTextString(contentPreview.getResources()));
             }
-            shareTextAction.accept(!isChecked);
+            shareTextAction.accept(isChecked);
             updateHeadline(headlineView, mFileCount, mAllImages, mAllVideos);
         });
         if (mAllowTextToggle) {

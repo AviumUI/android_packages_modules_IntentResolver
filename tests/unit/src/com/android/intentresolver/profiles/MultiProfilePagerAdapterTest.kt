@@ -205,7 +205,7 @@ class MultiProfilePagerAdapterTest {
             )
         val container =
             pagerAdapter.activeEmptyStateView.requireViewById<View>(
-                com.android.internal.R.id.resolver_empty_state_container
+                R.id.resolver_empty_state_container
             )
         container.setPadding(1, 2, 3, 4)
         pagerAdapter.setupContainerPadding()
@@ -244,7 +244,7 @@ class MultiProfilePagerAdapterTest {
             )
         val container =
             pagerAdapter.activeEmptyStateView.requireViewById<View>(
-                com.android.internal.R.id.resolver_empty_state_container
+                R.id.resolver_empty_state_container
             )
         container.setPadding(1, 2, 3, 4)
         pagerAdapter.setupContainerPadding()

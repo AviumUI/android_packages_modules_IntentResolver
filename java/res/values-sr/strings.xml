@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"Копирај текст"</string>
     <string name="copy_link" msgid="3822142723771306592">"Копирај линк"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Одбаци"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"Додирни за тренутно дељење"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Преклопите врхове оба телефона док не засветле. &lt;a href=&gt;Принцип рада&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Затвори"</string>
 </resources>

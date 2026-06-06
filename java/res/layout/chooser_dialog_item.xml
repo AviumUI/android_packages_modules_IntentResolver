@@ -16,7 +16,6 @@
   -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
               android:background="?android:attr/selectableItemBackground"
               android:clickable="true"
               android:paddingStart="16dp"
@@ -29,14 +28,14 @@
 
     <ImageView android:id="@android:id/icon"
                android:alpha="0.54"
-               android:tint="?android:attr/textColorPrimary"
+               android:tint="@color/materialColorOnSurface"
                android:layout_marginEnd="16dp"
                android:layout_width="24dp"
                android:layout_height="24dp"/>
 
-    <TextView android:id="@androidprv:id/text"
+    <TextView android:id="@+id/text"
               android:textAppearance="?android:attr/textAppearanceSmall"
-              android:textColor="?android:attr/textColorPrimary"
+              android:textColor="@color/materialColorOnSurface"
               android:textSize="16sp"
               android:maxLines="2"
               android:ellipsize="end"

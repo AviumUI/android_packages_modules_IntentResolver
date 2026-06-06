@@ -33,6 +33,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.intentresolver.ContentTypeHint;
+import com.android.intentresolver.R;
 import com.android.intentresolver.data.model.ChooserRequest;
 import com.android.intentresolver.widget.ActionRow;
 import com.android.intentresolver.widget.ImagePreviewView.TransitionElementStatusCallback;
@@ -83,14 +84,14 @@ public final class ChooserContentPreviewUi {
 
         /**
          * <p>
-         * Creates an exclude-text action that can be called when the user changes shared text
+         * Creates an include-text action that can be called when the user changes shared text
          * status in the Media + Text preview.
          * </p>
          * <p>
-         * <code>true</code> argument value indicates that the text should be excluded.
+         * <code>true</code> argument value indicates that the text should be included.
          * </p>
          */
-        Consumer<Boolean> getExcludeSharedTextAction();
+        Consumer<Boolean> getIncludeSharedTextAction();
     }
 
     @VisibleForTesting
@@ -99,6 +100,7 @@ public final class ChooserContentPreviewUi {
     private View mHeadlineParent;
 
     public ChooserContentPreviewUi(
+            Resources resources,
             CoroutineScope scope,
             PreviewDataProvider previewData,
             ChooserRequest chooserRequest,
@@ -108,10 +110,12 @@ public final class ChooserContentPreviewUi {
             TransitionElementStatusCallback transitionElementStatusCallback,
             HeadlineGenerator headlineGenerator,
             ContentTypeHint contentTypeHint,
-            @Nullable CharSequence metadata) {
+            @Nullable CharSequence metadata,
+            boolean isTextIncluded) {
         mScope = scope;
         mModifyShareActionFactory = modifyShareActionFactory;
         mContentPreviewUi = createContentPreview(
+                resources,
                 previewData,
                 chooserRequest,
                 DefaultMimeTypeClassifier.INSTANCE,
@@ -120,7 +124,8 @@ public final class ChooserContentPreviewUi {
                 transitionElementStatusCallback,
                 headlineGenerator,
                 contentTypeHint,
-                metadata
+                metadata,
+                isTextIncluded
         );
         if (mContentPreviewUi.getType() != CONTENT_PREVIEW_IMAGE) {
             transitionElementStatusCallback.onAllTransitionElementsReady();
@@ -128,6 +133,7 @@ public final class ChooserContentPreviewUi {
     }
 
     private ContentPreviewUi createContentPreview(
+            Resources resources,
             PreviewDataProvider previewData,
             ChooserRequest chooserRequest,
             MimeTypeClassifier typeClassifier,
@@ -136,7 +142,8 @@ public final class ChooserContentPreviewUi {
             TransitionElementStatusCallback transitionElementStatusCallback,
             HeadlineGenerator headlineGenerator,
             ContentTypeHint contentTypeHint,
-            @Nullable CharSequence metadata
+            @Nullable CharSequence metadata,
+            boolean isTextIncluded
     ) {
         int previewType = previewData.getPreviewType();
         if (previewType == CONTENT_PREVIEW_TEXT) {
@@ -185,7 +192,8 @@ public final class ChooserContentPreviewUi {
                             typeClassifier,
                             headlineGenerator,
                             metadata,
-                            chooserRequest.getCallerAllowsTextToggle()
+                            chooserRequest.getCallerAllowsTextToggle(),
+                            isTextIncluded
                     );
             if (previewData.getUriCount() > 0) {
                 JavaFlowHelper.collectToList(
@@ -207,7 +215,8 @@ public final class ChooserContentPreviewUi {
                 previewData.getImagePreviewFileInfoFlow(),
                 previewData.getUriCount(),
                 headlineGenerator,
-                metadata
+                metadata,
+                resources.getDimensionPixelSize(R.dimen.chooser_preview_image_height_tall)
         );
     }
 
@@ -226,6 +235,11 @@ public final class ChooserContentPreviewUi {
     /** Provide callback for image editor invocation. */
     public void setImageEditorCallback(Runnable callback) {
         mContentPreviewUi.setImageEditorCallback(callback);
+    }
+
+    /** True if the user is presented with a checkbox to include/omit text in the share. */
+    public boolean isTextToggleShown() {
+        return mContentPreviewUi.isTextToggleShown();
     }
 
     /**

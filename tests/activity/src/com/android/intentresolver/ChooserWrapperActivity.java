@@ -53,8 +53,6 @@ public class ChooserWrapperActivity extends ChooserActivity implements IChooserW
             Context context,
             List<Intent> payloadIntents,
             Intent[] initialIntents,
-            List<ResolveInfo> rList,
-            boolean filterLastUsed,
             ResolverListController resolverListController,
             UserHandle userHandle,
             Intent targetIntent,
@@ -65,8 +63,6 @@ public class ChooserWrapperActivity extends ChooserActivity implements IChooserW
                 context,
                 payloadIntents,
                 initialIntents,
-                rList,
-                filterLastUsed,
                 resolverListController,
                 userHandle,
                 targetIntent,
@@ -76,8 +72,7 @@ public class ChooserWrapperActivity extends ChooserActivity implements IChooserW
                 getEventLog(),
                 maxTargetsPerRow,
                 userHandle,
-                mTargetDataLoader,
-                null);
+                mTargetDataLoader);
     }
 
     @Override

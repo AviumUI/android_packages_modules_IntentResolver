@@ -14,13 +14,12 @@
   ~ limitations under the License.
   -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
-        android:color="@androidprv:color/resolver_accent_ripple">
+        android:color="@color/resolver_accent_ripple">
 
     <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
             <corners android:radius="12dp" />
-            <solid android:color="@androidprv:color/resolver_accent_ripple" />
+            <solid android:color="@color/resolver_accent_ripple" />
         </shape>
     </item>
 
@@ -29,14 +28,14 @@
             <item android:state_selected="false">
                 <shape android:shape="rectangle">
                     <corners android:radius="12dp" />
-                    <solid android:color="@androidprv:color/materialColorSurfaceBright" />
+                    <solid android:color="@color/materialColorSurfaceBright" />
                 </shape>
             </item>
 
             <item android:state_selected="true">
                 <shape android:shape="rectangle">
                     <corners android:radius="12dp" />
-                    <solid android:color="@androidprv:color/materialColorPrimary" />
+                    <solid android:color="@color/materialColorPrimary" />
                 </shape>
             </item>
         </selector>

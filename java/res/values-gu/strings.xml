@@ -74,7 +74,7 @@
     <string name="image_preview_a11y_description" msgid="297102643932491797">"છબીના પ્રીવ્યૂની થંબનેલ"</string>
     <string name="video_preview_a11y_description" msgid="683440858811095990">"વીડિયોના પ્રીવ્યૂની થંબનેલ"</string>
     <string name="file_preview_a11y_description" msgid="7397224827802410602">"ફાઇલના પ્રીવ્યૂની થંબનેલ"</string>
-    <string name="chooser_no_direct_share_targets" msgid="4233416657754261844">"શેર કરવા માટે સુઝાવ આપવામાં આવેલા કોઈ લોકો નથી"</string>
+    <string name="chooser_no_direct_share_targets" msgid="4233416657754261844">"શેર કરવા માટે સુઝાવ આપવામાં આવેલી કોઈ વ્યક્તિ નથી"</string>
     <string name="usb_device_resolve_prompt_warn" msgid="4254493957548169620">"આ ઍપને રેકૉર્ડ કરવાની પરવાનગી આપવામાં આવી નથી પરંતુ તે આ USB ડિવાઇસ મારફતે ઑડિયો કૅપ્ચર કરી શકે છે."</string>
     <string name="resolver_personal_tab" msgid="1381052735324320565">"વ્યક્તિગત"</string>
     <string name="resolver_work_tab" msgid="3588325717455216412">"ઑફિસ"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"ટેક્સ્ટ કૉપિ કરો"</string>
     <string name="copy_link" msgid="3822142723771306592">"લિંક કૉપિ કરો"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"છોડી દો"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"ઝટપટ શેર કરવા ટૅપ કરો"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"જ્યાં સુધી ફોન ગ્લો ન કરે ત્યાં સુધી તેમને એકબીજા પર ઓવરલેપ કરો. &lt;a href=&gt;તેની કામ કરવાની રીત&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"બંધ કરો"</string>
 </resources>

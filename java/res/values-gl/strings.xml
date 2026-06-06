@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"Copiar o texto"</string>
     <string name="copy_link" msgid="3822142723771306592">"Copiar a ligazón"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Pechar"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"Toca para compartir contido ao instante"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Superpón a parte superior dos dous teléfonos ata que ambos se iluminen. &lt;a href=&gt;Como funciona?&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Pechar"</string>
 </resources>

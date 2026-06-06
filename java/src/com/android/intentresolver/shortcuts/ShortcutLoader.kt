@@ -52,7 +52,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -130,15 +130,14 @@ constructor(
                                 filterShortcuts(
                                     appTargets,
                                     shortcutData.shortcuts,
-                                    shortcutData.isFromAppPredictor,
                                     shortcutData.appPredictorTargets,
                                 )
                             }
                         }
                     }
-                    .filter { it != null }
+                    .filterNotNull()
                     .flowOn(dispatcher)
-                    .collect { callback.accept(it ?: error("can not be null")) }
+                    .collect(callback::accept)
             }
             .invokeOnCompletion {
                 runCatching { appPredictor?.unregisterPredictionUpdates(appPredictorCallback) }
@@ -216,11 +215,7 @@ constructor(
         // Default to just querying ShortcutManager if AppPredictor not present.
         if (targetIntentFilter == null) {
             Log.d(TAG, "[$id] skip querying ShortcutManager for $userHandle")
-            sendShareShortcutInfoList(
-                emptyList(),
-                isFromAppPredictor = false,
-                appPredictorTargets = null,
-            )
+            sendShareShortcutInfoList(emptyList(), appPredictorTargets = null)
             return
         }
         Log.d(TAG, "[$id] query ShortcutManager for user $userHandle")
@@ -229,15 +224,15 @@ constructor(
                 queryShortcutManager(targetIntentFilter)
             }
         Log.d(TAG, "[$id] receive shortcuts from ShortcutManager for user $userHandle")
-        sendShareShortcutInfoList(shortcuts, false, null)
+        sendShareShortcutInfoList(shortcuts, null)
     }
 
     @WorkerThread
     private fun queryShortcutManager(targetIntentFilter: IntentFilter): List<ShareShortcutInfo> {
-        val selectedProfileContext = context.createContextAsUser(userHandle, 0 /* flags */)
+        val selectedProfileContext = context.createContextAsUser(userHandle, /* flags= */ 0)
         val sm =
             selectedProfileContext.getSystemService(Context.SHORTCUT_SERVICE) as ShortcutManager?
-        val pm = context.createContextAsUser(userHandle, 0 /* flags */).packageManager
+        val pm = context.createContextAsUser(userHandle, /* flags= */ 0).packageManager
         return sm?.getShareTargets(targetIntentFilter)?.filter {
             pm.isPackageEnabled(it.targetComponent.packageName)
         } ?: emptyList()
@@ -255,7 +250,7 @@ constructor(
         }
         val pm = context.createContextAsUser(userHandle, 0).packageManager
         val pair = appPredictorTargets.toShortcuts(pm)
-        sendShareShortcutInfoList(pair.shortcuts, true, pair.appTargets)
+        sendShareShortcutInfoList(pair.shortcuts, pair.appTargets)
     }
 
     @WorkerThread
@@ -276,16 +271,14 @@ constructor(
     @WorkerThread
     private fun sendShareShortcutInfoList(
         shortcuts: List<ShareShortcutInfo>,
-        isFromAppPredictor: Boolean,
         appPredictorTargets: List<AppTarget>?,
     ) {
-        shortcutSource.tryEmit(ShortcutData(shortcuts, isFromAppPredictor, appPredictorTargets))
+        shortcutSource.tryEmit(ShortcutData(shortcuts, appPredictorTargets))
     }
 
     private fun filterShortcuts(
         appTargets: Array<DisplayResolveInfo>,
         shortcuts: List<ShareShortcutInfo>,
-        isFromAppPredictor: Boolean,
         appPredictorTargets: List<AppTarget>?,
     ): Result {
         if (appPredictorTargets != null && appPredictorTargets.size != shortcuts.size) {
@@ -319,7 +312,6 @@ constructor(
             resultRecords.add(resultRecord)
         }
         return Result(
-            isFromAppPredictor,
             appTargets,
             resultRecords.toTypedArray(),
             directShareAppTargetCache,
@@ -342,13 +334,11 @@ constructor(
 
     private class ShortcutData(
         val shortcuts: List<ShareShortcutInfo>,
-        val isFromAppPredictor: Boolean,
         val appPredictorTargets: List<AppTarget>?,
     )
 
     /** Resolved shortcuts with corresponding app targets. */
     class Result(
-        val isFromAppPredictor: Boolean,
         /**
          * Input app targets (see [ShortcutLoader.updateAppTargets] the shortcuts were process
          * against.
@@ -409,7 +399,11 @@ constructor(
                                 PackageManager.GET_META_DATA.toLong()
                             ),
                         )
-                    appInfo.enabled && (appInfo.flags and ApplicationInfo.FLAG_SUSPENDED) == 0
+                    appInfo.enabled &&
+                        (appInfo.flags and ApplicationInfo.FLAG_SUSPENDED) == 0 &&
+                        !(android.security.Flags.appLockApis() &&
+                            android.security.Flags.appLockCore() &&
+                            isPackageAppLockEnabled(packageName))
                 }
                 .getOrDefault(false)
         }

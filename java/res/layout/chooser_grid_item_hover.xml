@@ -18,7 +18,6 @@
 -->
 <com.android.intentresolver.widget.ChooserTargetItemView
               xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
               xmlns:app="http://schemas.android.com/apk/res-auto"
               android:id="@+id/item"
               android:orientation="vertical"
@@ -32,8 +31,8 @@
               android:defaultFocusHighlightEnabled="false"
               app:focusOutlineWidth="@dimen/chooser_item_focus_outline_width"
               app:focusOutlineCornerRadius="@dimen/chooser_item_focus_outline_corner_radius"
-              app:focusOutlineColor="@androidprv:color/materialColorSecondaryFixed"
-              app:focusInnerOutlineColor="@androidprv:color/materialColorOnSecondaryFixedVariant">
+              app:focusOutlineColor="@color/materialColorSecondaryFixed"
+              app:focusInnerOutlineColor="@color/materialColorOnSecondaryFixedVariant">
 
     <ImageView android:id="@android:id/icon"
                android:layout_width="@dimen/chooser_icon_width_with_padding"
@@ -55,6 +54,8 @@
               android:textAppearance="?android:attr/textAppearanceSmall"
               android:textColor="@color/chooser_grid_item_text1_color"
               android:textSize="@dimen/chooser_grid_target_name_text_size"
+              android:fontFamily="variable-title-small"
+              android:textStyle="normal"
               android:maxLines="1"
               android:ellipsize="end" />
 
@@ -63,6 +64,8 @@
               android:textAppearance="?android:attr/textAppearanceSmall"
               android:textSize="@dimen/chooser_grid_activity_name_text_size"
               android:textColor="@color/chooser_grid_item_text2_color"
+              android:fontFamily="variable-title-small"
+              android:textStyle="normal"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:lines="1"

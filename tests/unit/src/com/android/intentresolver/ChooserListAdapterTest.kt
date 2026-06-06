@@ -16,6 +16,7 @@
 
 package com.android.intentresolver
 
+import android.R
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -34,7 +35,6 @@ import com.android.intentresolver.chooser.TargetInfo
 import com.android.intentresolver.icons.TargetDataLoader
 import com.android.intentresolver.logging.EventLogImpl
 import com.android.intentresolver.widget.BadgeTextView
-import com.android.internal.R
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -60,15 +60,11 @@ class ChooserListAdapterTest {
     private val targetLabel = "Target"
     private val mEventLog = mock<EventLogImpl>()
     private val mTargetDataLoader = mock<TargetDataLoader>()
-    private val mPackageChangeCallback = mock<ChooserListAdapter.PackageChangeCallback>()
-
     private val testSubject by lazy {
         ChooserListAdapter(
             context,
             emptyList(),
             emptyArray(),
-            emptyList(),
-            false,
             resolverListController,
             userHandle,
             Intent(),
@@ -79,7 +75,6 @@ class ChooserListAdapterTest {
             0,
             null,
             mTargetDataLoader,
-            mPackageChangeCallback,
         )
     }
 
@@ -129,7 +124,7 @@ class ChooserListAdapterTest {
                 ResolverDataProvider.createResolveInfo(2, 0, userHandle),
                 null,
                 "extended info",
-                Intent()
+                Intent(),
             )
         testSubject.onBindView(view, targetInfo, 0)
 
@@ -174,12 +169,6 @@ class ChooserListAdapterTest {
         assertThat(view.contentDescription).isEqualTo("$appLabel. Pinned")
     }
 
-    @Test
-    fun handlePackagesChanged_invokesCallback() {
-        testSubject.handlePackagesChanged()
-        verify(mPackageChangeCallback, times(1)).beforeHandlingPackagesChanged()
-    }
-
     private fun createSelectableTargetInfo(isPinned: Boolean = false): TargetInfo {
         val shortcutInfo =
             createShortcutInfo("id-1", ComponentName("pkg", "Class"), 1).apply {
@@ -195,12 +184,12 @@ class ChooserListAdapterTest {
                 targetLabel,
                 0.5f,
                 ComponentName("pkg", "Class"),
-                "id-1"
+                "id-1",
             ),
             /* modifiedScore = */ 1f,
             shortcutInfo,
             /* appTarget */ null,
-            /* referrerFillInIntent = */ Intent()
+            /* referrerFillInIntent = */ Intent(),
         )
     }
 

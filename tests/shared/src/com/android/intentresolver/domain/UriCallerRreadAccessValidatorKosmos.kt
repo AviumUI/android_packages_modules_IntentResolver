@@ -14,13 +14,16 @@
  * limitations under the License.
  */
 
-@file:JvmName("FontStyles")
+package com.android.intentresolver.domain
 
-package com.android.intentresolver.ui
+import com.android.systemui.kosmos.Kosmos
 
-const val GSF_TITLE_LARGE_BASELINE = "variable-title-large"
+val Kosmos.uriCallerReadAccessValidator: UriCallerReadAccessValidator
+    get() =
+        UriCallerReadAccessValidator(
+            uriGrantsManager = uriGrantsManager,
+            launchedFromUid = 1234,
+            packageName = "com.android.intentresolver",
+        )
 
-const val GSF_TITLE_SMALL_BASELINE = "variable-title-small"
-const val GSF_LABEL_LARGE_BASELINE = "variable-label-large"
-const val GSF_LABEL_MEDIUM_BASELINE = "variable-label-medium"
-const val GSF_BODY_SMALL_BASELINE = "variable-body-small"
+var Kosmos.uriGrantsManager by Kosmos.Fixture { FakeUriGrantsManager() }

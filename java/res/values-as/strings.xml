@@ -33,7 +33,7 @@
     <string name="whichSendApplication" msgid="59510564281035884">"শ্বেয়াৰ কৰক"</string>
     <string name="whichSendApplicationNamed" msgid="495577664218765855">"<xliff:g id="APP">%1$s</xliff:g>ৰ জৰিয়তে শ্বেয়াৰ কৰক"</string>
     <string name="whichSendApplicationLabel" msgid="2391198069286568035">"শ্বেয়াৰ কৰক"</string>
-    <string name="whichSendToApplication" msgid="2724450540348806267">"ইয়াৰ মাধ্য়মেৰে প্ৰেৰণ কৰক"</string>
+    <string name="whichSendToApplication" msgid="2724450540348806267">"ইয়াৰ মাধ্যমেৰে প্ৰেৰণ কৰক"</string>
     <string name="whichSendToApplicationNamed" msgid="1996548940365954543">"<xliff:g id="APP">%1$s</xliff:g> ব্যৱহাৰ কৰি পঠিয়াওক"</string>
     <string name="whichSendToApplicationLabel" msgid="6909037198280591110">"প্রেৰণ কৰক"</string>
     <string name="whichHomeApplication" msgid="8797832422254564739">"এটা হ\'ম এপ্ বাছনি কৰক"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"পাঠ প্ৰতিলিপি কৰক"</string>
     <string name="copy_link" msgid="3822142723771306592">"লিংক প্ৰতিলিপি কৰক"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"অগ্ৰাহ্য কৰক"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"তৎক্ষণাৎ শ্বেয়াৰ কৰিবলৈ টিপক"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"দুয়োটা ফ’নৰ ওপৰৰ অংশ দুটা জিলিকি নুঠালৈকে অভাৰলেপ কৰক। &lt;a href=&gt;ই কেনেকৈ কাম কৰে&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"বন্ধ কৰক"</string>
 </resources>

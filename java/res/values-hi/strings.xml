@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"टेक्स्ट कॉपी करें"</string>
     <string name="copy_link" msgid="3822142723771306592">"लिंक कॉपी करें"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"खारिज करें"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"तुरंत शेयर करने के लिए टैप करें"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"दोनों फ़ोन के ऊपरी हिस्से इस तरह से एक-दूसरे के ऊपर रखें कि उनकी स्क्रीन चालू हो जाएं. &lt;a href=&gt;यह सुविधा कैसे काम करती है&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"बंद करें"</string>
 </resources>

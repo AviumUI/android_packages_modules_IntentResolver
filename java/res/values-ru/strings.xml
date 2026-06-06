@@ -56,7 +56,7 @@
     <string name="other_files" msgid="4501185823517473875">"{count,plural, =1{и ещё # файл}one{и ещё # файл}few{и ещё # файла}many{и ещё # файлов}other{и ещё # файла}}"</string>
     <string name="more_files" msgid="1043875756612339842">"{count,plural, =1{+ ещё # файл}one{+ ещё # файл}few{+ ещё # файла}many{+ ещё # файлов}other{+ ещё # файла}}"</string>
     <string name="sharing_text" msgid="8137537443603304062">"Поделиться текстом"</string>
-    <string name="sharing_link" msgid="2307694372813942916">"Отправка ссылки"</string>
+    <string name="sharing_link" msgid="2307694372813942916">"Поделиться ссылкой"</string>
     <string name="sharing_images" msgid="5251443722186962006">"{count,plural, =1{Отправка изображения}one{Отправка # изображения}few{Отправка # изображений}many{Отправка # изображений}other{Отправка # изображения}}"</string>
     <string name="sharing_videos" msgid="3583423190182877434">"{count,plural, =1{Отправка видео}one{Отправка # видео}few{Отправка # видео}many{Отправка # видео}other{Отправка # видео}}"</string>
     <string name="sharing_files" msgid="1275646542246028823">"{count,plural, =1{Поделиться # файлом}one{Поделиться # файлом}few{Поделиться # файлами}many{Поделиться # файлом}other{Поделиться # файла}}"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"Скопировать текст"</string>
     <string name="copy_link" msgid="3822142723771306592">"Копировать ссылку"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Закрыть"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"Нажмите, чтобы поделиться сразу"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Наложите верхние части телефонов друг на друга, чтобы экраны начали светиться. &lt;a href=&gt;Принцип работы&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Закрыть"</string>
 </resources>

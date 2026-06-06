@@ -15,17 +15,6 @@
     <issue
         id="NonInjectedMainThread"
         message="Replace with injected `@Main Executor`."
-        errorLine1="                        getMainLooper(),"
-        errorLine2="                        ~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/ChooserActivity.java"
-            line="431"
-            column="25"/>
-    </issue>
-
-    <issue
-        id="NonInjectedMainThread"
-        message="Replace with injected `@Main Executor`."
         errorLine1="                    getMainLooper(),"
         errorLine2="                    ~~~~~~~~~~~~~">
         <location
@@ -98,17 +87,6 @@
             file="packages/modules/IntentResolver/java/src/com/android/intentresolver/ChooserListAdapter.java"
             line="192"
             column="25"/>
-    </issue>
-
-    <issue
-        id="NonInjectedMainThread"
-        message="Replace with injected `@Main Executor`."
-        errorLine1="                }, getApplicationContext().getMainExecutor());"
-        errorLine2="                                           ~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="161"
-            column="44"/>
     </issue>
 
     <issue
@@ -334,39 +312,6 @@
     <issue
         id="NonInjectedService"
         message="Use `@Inject` to get system-level service handles instead of `Context.getSystemService()`"
-        errorLine1="        return getSystemService(DevicePolicyManager.class).getResources().getString("
-        errorLine2="               ~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="165"
-            column="16"/>
-    </issue>
-
-    <issue
-        id="NonInjectedService"
-        message="Use `@Inject` to get system-level service handles instead of `Context.getSystemService()`"
-        errorLine1="        return getSystemService(DevicePolicyManager.class).getResources().getString("
-        errorLine2="               ~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="171"
-            column="16"/>
-    </issue>
-
-    <issue
-        id="NonInjectedService"
-        message="Use `@Inject` to get system-level service handles instead of `Context.getSystemService()`"
-        errorLine1="            return getSystemService(UserManager.class);"
-        errorLine2="                   ~~~~~~~~~~~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="402"
-            column="20"/>
-    </issue>
-
-    <issue
-        id="NonInjectedService"
-        message="Use `@Inject` to get system-level service handles instead of `Context.getSystemService()`"
         errorLine1="            LauncherApps launcherApps = context.getSystemService(LauncherApps.class);"
         errorLine2="                                                ~~~~~~~~~~~~~~~~">
         <location
@@ -461,17 +406,6 @@
             file="packages/modules/IntentResolver/java/src/com/android/intentresolver/emptystate/WorkProfilePausedEmptyStateProvider.java"
             line="83"
             column="33"/>
-    </issue>
-
-    <issue
-        id="StaticSettingsProvider"
-        message="`@Inject` a GlobalSettings instead"
-        errorLine1="        return Settings.Global.getInt(getContentResolver(),"
-        errorLine2="                               ~~~~~~">
-        <location
-            file="packages/modules/IntentResolver/java/src/com/android/intentresolver/IntentForwarderActivity.java"
-            line="280"
-            column="32"/>
     </issue>
 
     <issue
@@ -665,7 +599,7 @@
     <issue
         id="MissingInflatedId"
         message="`@layout/chooser_dialog` does not contain a declaration with id `title`"
-        errorLine1="        TextView title = v.findViewById(com.android.internal.R.id.title);"
+        errorLine1="        TextView title = v.findViewById(android.R.id.title);"
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="packages/modules/IntentResolver/java/src/com/android/intentresolver/ChooserTargetActionsDialogFragment.java"
@@ -676,7 +610,7 @@
     <issue
         id="MissingInflatedId"
         message="`@layout/chooser_dialog` does not contain a declaration with id `icon`"
-        errorLine1="        ImageView icon = v.findViewById(com.android.internal.R.id.icon);"
+        errorLine1="        ImageView icon = v.findViewById(android.R.id.icon);"
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="packages/modules/IntentResolver/java/src/com/android/intentresolver/ChooserTargetActionsDialogFragment.java"
@@ -2446,7 +2380,7 @@
 
     <issue
         id="RelativeOverlap"
-        message="`@androidprv:id/button_open` can overlap `@androidprv:id/use_same_profile_browser` if @string/activity_resolver_use_once, @string/whichViewApplicationLabel grow due to localized text expansion"
+        message="`@id/button_open` can overlap `@id/use_same_profile_browser` if @string/activity_resolver_use_once, @string/whichViewApplicationLabel grow due to localized text expansion"
         errorLine1="            &lt;Button"
         errorLine2="             ~~~~~~">
         <location

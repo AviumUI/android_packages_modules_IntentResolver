@@ -56,7 +56,7 @@
     <string name="other_files" msgid="4501185823517473875">"{count,plural, =1{+ ملف واحد}zero{+ # ملف}two{+ ملفان}few{+ # ملفات}many{+ # ملفًا}other{+ # ملف}}"</string>
     <string name="more_files" msgid="1043875756612339842">"{count,plural, =1{وملف واحد آخر}zero{و# ملف آخر}two{وملفان آخران}few{و# ملفات أخرى}many{و# ملفًا آخر}other{و# ملف آخر}}"</string>
     <string name="sharing_text" msgid="8137537443603304062">"مشاركة النص"</string>
-    <string name="sharing_link" msgid="2307694372813942916">"جارٍ مشاركة الرابط"</string>
+    <string name="sharing_link" msgid="2307694372813942916">"مشاركة الرابط"</string>
     <string name="sharing_images" msgid="5251443722186962006">"{count,plural, =1{جارٍ مشاركة صورة واحدة}zero{جارٍ مشاركة # صورة}two{جارٍ مشاركة صورتَين}few{جارٍ مشاركة # صور}many{جارٍ مشاركة # صورة}other{جارٍ مشاركة # صورة}}"</string>
     <string name="sharing_videos" msgid="3583423190182877434">"{count,plural, =1{جارٍ مشاركة فيديو واحد}zero{جارٍ مشاركة # فيديو}two{جارٍ مشاركة فيديوهَين}few{جارٍ مشاركة # فيديوهات}many{جارٍ مشاركة # فيديو}other{جارٍ مشاركة # فيديو}}"</string>
     <string name="sharing_files" msgid="1275646542246028823">"{count,plural, =1{مشاركة ملف واحد}zero{مشاركة # ملف}two{مشاركة ملفَّين}few{مشاركة # ملفات}many{مشاركة # ملفًّا}other{مشاركة # ملف}}"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"نسخ النص"</string>
     <string name="copy_link" msgid="3822142723771306592">"نسخ الرابط"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"إغلاق"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"يُرجى النقر للمشاركة على الفور"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"‏يجب وضع الجزء العلوي من الهاتفين فوق بعضهما إلى أن يصدرا وميضًا. &lt;a href=&gt;طريقة عمل الميزة&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"إغلاق"</string>
 </resources>

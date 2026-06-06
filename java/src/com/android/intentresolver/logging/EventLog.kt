@@ -89,4 +89,13 @@ interface EventLog {
 
     /** Log payload selection */
     fun logPayloadSelectionChanged()
+
+    /** Log when the tap-to-share notification is shown. */
+    fun logTapShareNotificationShown()
+
+    /** Log when the tap-to-share notification is dismissed. */
+    fun logTapShareNotificationDismissed()
+
+    /** Log when the "how to" action in the tap-to-share notification is clicked. */
+    fun logTapShareNotificationHowToClicked()
 }

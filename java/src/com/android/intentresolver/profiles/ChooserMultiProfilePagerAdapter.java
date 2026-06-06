@@ -31,6 +31,7 @@ import com.android.intentresolver.R;
 import com.android.intentresolver.emptystate.EmptyStateProvider;
 import com.android.intentresolver.grid.ChooserGridAdapter;
 import com.android.intentresolver.measurements.Tracer;
+import com.android.intentresolver.widget.ChooserTargetView;
 
 import com.google.common.collect.ImmutableList;
 
@@ -42,7 +43,7 @@ import java.util.function.Supplier;
  * A {@link PagerAdapter} which describes the work and personal profile share sheet screens.
  */
 public class ChooserMultiProfilePagerAdapter extends MultiProfilePagerAdapter<
-        RecyclerView, ChooserGridAdapter, ChooserListAdapter> {
+        ChooserTargetView, ChooserGridAdapter, ChooserListAdapter> {
     private static final int SINGLE_CELL_SPAN_SIZE = 1;
 
     private final ChooserProfileAdapterBinder mAdapterBinder;
@@ -52,7 +53,7 @@ public class ChooserMultiProfilePagerAdapter extends MultiProfilePagerAdapter<
             Context context,
             ImmutableList<TabConfig<ChooserGridAdapter>> tabs,
             EmptyStateProvider emptyStateProvider,
-            Supplier<Boolean> workProfileQuietModeChecker,
+            BooleanSupplier workProfileQuietModeChecker,
             @ProfileType int defaultProfile,
             UserHandle workProfileUserHandle,
             UserHandle cloneProfileUserHandle,
@@ -76,7 +77,7 @@ public class ChooserMultiProfilePagerAdapter extends MultiProfilePagerAdapter<
             ChooserProfileAdapterBinder adapterBinder,
             ImmutableList<TabConfig<ChooserGridAdapter>> tabs,
             EmptyStateProvider emptyStateProvider,
-            Supplier<Boolean> workProfileQuietModeChecker,
+            BooleanSupplier workProfileQuietModeChecker,
             @ProfileType int defaultProfile,
             UserHandle workProfileUserHandle,
             UserHandle cloneProfileUserHandle,
@@ -112,7 +113,7 @@ public class ChooserMultiProfilePagerAdapter extends MultiProfilePagerAdapter<
      */
     public void setIsCollapsed(boolean isCollapsed) {
         for (int i = 0, size = getItemCount(); i < size; i++) {
-            getPageAdapterForIndex(i).setAzLabelVisibility(!isCollapsed);
+            getListViewForIndex(i).setShowAppDivider(!isCollapsed);
         }
     }
 
@@ -130,7 +131,7 @@ public class ChooserMultiProfilePagerAdapter extends MultiProfilePagerAdapter<
         LayoutInflater inflater = LayoutInflater.from(context);
         ViewGroup rootView =
                 (ViewGroup) inflater.inflate(R.layout.chooser_list_per_profile_wrap, null, false);
-        RecyclerView recyclerView = rootView.findViewById(com.android.internal.R.id.resolver_list);
+        RecyclerView recyclerView = rootView.findViewById(R.id.resolver_list);
         recyclerView.setAccessibilityDelegateCompat(
                 new ChooserRecyclerViewAccessibilityDelegate(recyclerView, expandDrawerDelegate));
         return rootView;
@@ -155,7 +156,7 @@ public class ChooserMultiProfilePagerAdapter extends MultiProfilePagerAdapter<
     /** Apply the specified {@code height} as the footer in each tab's adapter. */
     public void setFooterHeightInEveryAdapter(int height) {
         for (int i = 0; i < getItemCount(); ++i) {
-            getPageAdapterForIndex(i).setFooterHeight(height);
+            getListViewForIndex(i).setFooterHeight(height);
         }
     }
 
@@ -190,7 +191,7 @@ public class ChooserMultiProfilePagerAdapter extends MultiProfilePagerAdapter<
     }
 
     private static class ChooserProfileAdapterBinder implements
-            AdapterBinder<RecyclerView, ChooserGridAdapter> {
+            AdapterBinder<ChooserTargetView, ChooserGridAdapter> {
         private int mMaxTargetsPerRow;
 
         ChooserProfileAdapterBinder(int maxTargetsPerRow) {
@@ -203,7 +204,7 @@ public class ChooserMultiProfilePagerAdapter extends MultiProfilePagerAdapter<
 
         @Override
         public void bind(
-                RecyclerView recyclerView, ChooserGridAdapter chooserGridAdapter) {
+                ChooserTargetView recyclerView, ChooserGridAdapter chooserGridAdapter) {
             GridLayoutManager glm = (GridLayoutManager) recyclerView.getLayoutManager();
             glm.setSpanCount(mMaxTargetsPerRow);
             glm.setSpanSizeLookup(

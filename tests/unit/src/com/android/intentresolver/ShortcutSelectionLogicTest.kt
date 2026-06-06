@@ -103,7 +103,7 @@ class ShortcutSelectionLogicTest {
                 /* applySharingAppLimits = */ false,
             )
 
-        val isUpdated =
+        val addedCount =
             testSubject.addServiceResults(
                 /* origTarget = */ baseDisplayInfo,
                 /* origTargetScore = */ 0.1f,
@@ -118,7 +118,7 @@ class ShortcutSelectionLogicTest {
                 /* serviceTargets = */ serviceResults,
             )
 
-        assertWithMessage("Updates are expected").that(isUpdated).isTrue()
+        assertWithMessage("Updates are expected").that(addedCount).isEqualTo(2)
         assertWithMessage("Two shortcuts are expected as we do not apply per-app shortcut limit")
             .that(serviceResults)
             .comparingElementsUsing(targetInfoChooserTargetCorrespondence)
@@ -137,7 +137,7 @@ class ShortcutSelectionLogicTest {
                 /* applySharingAppLimits = */ true,
             )
 
-        val isUpdated =
+        val addedCount =
             testSubject.addServiceResults(
                 /* origTarget = */ baseDisplayInfo,
                 /* origTargetScore = */ 0.1f,
@@ -152,7 +152,7 @@ class ShortcutSelectionLogicTest {
                 /* serviceTargets = */ serviceResults,
             )
 
-        assertWithMessage("Updates are expected").that(isUpdated).isTrue()
+        assertWithMessage("Updates are expected").that(addedCount).isEqualTo(1)
         assertWithMessage("One shortcut is expected as we apply per-app shortcut limit")
             .that(serviceResults)
             .comparingElementsUsing(targetInfoChooserTargetCorrespondence)
@@ -171,7 +171,7 @@ class ShortcutSelectionLogicTest {
                 /* applySharingAppLimits = */ false,
             )
 
-        val isUpdated =
+        val addedCount =
             testSubject.addServiceResults(
                 /* origTarget = */ baseDisplayInfo,
                 /* origTargetScore = */ 0.1f,
@@ -186,7 +186,7 @@ class ShortcutSelectionLogicTest {
                 /* serviceTargets = */ serviceResults,
             )
 
-        assertWithMessage("Updates are expected").that(isUpdated).isTrue()
+        assertWithMessage("Updates are expected").that(addedCount).isEqualTo(1)
         assertWithMessage("One shortcut is expected as we apply overall shortcut limit")
             .that(serviceResults)
             .comparingElementsUsing(targetInfoChooserTargetCorrespondence)
@@ -252,7 +252,7 @@ class ShortcutSelectionLogicTest {
                 /* applySharingAppLimits = */ false,
             )
 
-        val isUpdated =
+        val addedCount =
             testSubject.addServiceResults(
                 /* origTarget = */ baseDisplayInfo,
                 /* origTargetScore = */ 0.1f,
@@ -272,7 +272,7 @@ class ShortcutSelectionLogicTest {
                 /* serviceTargets = */ serviceResults,
             )
 
-        assertWithMessage("Updates are expected").that(isUpdated).isTrue()
+        assertWithMessage("Updates are expected").that(addedCount).isEqualTo(2)
         assertWithMessage("Two shortcuts are expected as we do not apply per-app shortcut limit")
             .that(serviceResults)
             .comparingElementsUsing(targetInfoChooserTargetCorrespondence)
@@ -352,7 +352,7 @@ class ShortcutSelectionLogicTest {
             /* maxRankedTargets = */ 4,
             /* serviceTargets = */ serviceResults,
         )
-        val isUpdated =
+        val addedCount =
             testSubject.addServiceResults(
                 /* origTarget = */ baseDisplayInfo,
                 /* origTargetScore = */ 0.1f,
@@ -372,7 +372,7 @@ class ShortcutSelectionLogicTest {
                 /* serviceTargets = */ serviceResults,
             )
 
-        assertWithMessage("Updates are expected").that(isUpdated).isTrue()
+        assertWithMessage("Updates are expected").that(addedCount).isEqualTo(1)
         assertWithMessage("Updated shortcut is expected")
             .that(serviceResults)
             .comparingElementsUsing(targetInfoChooserTargetCorrespondence)

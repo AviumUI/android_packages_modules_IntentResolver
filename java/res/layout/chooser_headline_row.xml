@@ -17,7 +17,6 @@
 
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -29,12 +28,14 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:visibility="invisible"
+        android:accessibilityHeading="true"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toStartOf="@id/barrier"
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constrainedWidth="true"
         style="@style/TextAppearance.ChooserDefault"
-        android:fontFamily="@androidprv:string/config_headlineFontFamily"
+        android:fontFamily="variable-title-large"
+        android:textStyle="normal"
         android:textSize="@dimen/chooser_headline_text_size"
         />
 
@@ -49,8 +50,9 @@
         app:layout_constrainedWidth="true"
         app:layout_constraintTop_toBottomOf="@id/headline"
         style="@style/TextAppearance.ChooserDefault"
-        android:fontFamily="@androidprv:string/config_bodyFontFamily"
+        android:fontFamily="variable-label-large"
         android:textSize="12sp"
+        android:textStyle="normal"
         />
 
     <androidx.constraintlayout.widget.Barrier
@@ -74,8 +76,10 @@
         android:paddingHorizontal="@dimen/chooser_edge_margin_normal_half"
         style="?android:attr/borderlessButtonStyle"
         android:drawableEnd="@drawable/chevron_right"
-        android:textColor="@androidprv:color/materialColorOnSurface"
+        android:textColor="@color/materialColorOnSurface"
         android:textSize="12sp"
+        android:fontFamily="variable-label-large"
+        android:textStyle="normal"
         />
 
     <!-- This is only relevant for image+text preview, but needs to be in this layout so it can
@@ -90,7 +94,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/reselection_action"
         android:layout_alignWithParentIfMissing="true"
-        android:textColor="@androidprv:color/materialColorOnSurface"
+        android:textColor="@color/materialColorOnSurface"
         android:visibility="gone" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

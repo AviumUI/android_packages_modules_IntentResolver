@@ -59,6 +59,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 public class ResolverListAdapter extends BaseAdapter {
     private static final String TAG = "ResolverListAdapter";
@@ -95,6 +96,8 @@ public class ResolverListAdapter extends BaseAdapter {
     private boolean mIsTabLoaded;
     // Represents the UserSpace in which the Initial Intents should be resolved.
     private final UserHandle mInitialIntentsUserSpace;
+
+    private Predicate<DisplayResolveInfo> mAppTargetPredicate = (target) -> true;
 
     public ResolverListAdapter(
             Context context,
@@ -169,16 +172,16 @@ public class ResolverListAdapter extends BaseAdapter {
         return ImmutableList.copyOf(mDisplayList);
     }
 
-    public void handlePackagesChanged() {
-        mResolverListCommunicator.onHandlePackagesChanged(this);
-    }
-
     public void setPlaceholderCount(int count) {
         mPlaceholderCount = count;
     }
 
     public int getPlaceholderCount() {
         return mPlaceholderCount;
+    }
+
+    public final void setAppTargetPredicate(Predicate<DisplayResolveInfo> predicate) {
+        mAppTargetPredicate = predicate;
     }
 
     @Nullable
@@ -399,7 +402,7 @@ public class ResolverListAdapter extends BaseAdapter {
                     otherProfileInfo,
                     mPm,
                     mTargetIntent,
-                    mResolverListCommunicator
+                    mResolverListController
             );
         } else {
             mOtherProfile = null;
@@ -436,7 +439,8 @@ public class ResolverListAdapter extends BaseAdapter {
         if (filteredResolveList == null || filteredResolveList.size() < 2) {
             // No asynchronous work to do.
             setPlaceholderCount(0);
-            processSortedList(filteredResolveList, doPostProcessing);
+            processSortedList(filteredResolveList);
+            onSortedListProcessed(doPostProcessing);
             return true;
         }
 
@@ -464,26 +468,27 @@ public class ResolverListAdapter extends BaseAdapter {
                 throw t;
             } finally {
                 final List<ResolvedComponentInfo> result = sortedComponents;
-                mCallbackExecutor.execute(() -> onComponentsSorted(result, doPostProcessing));
+                mCallbackExecutor.execute(() -> {
+                    processSortedList(result);
+                    onSortedListProcessed(doPostProcessing);
+                    onComponentsSorted(doPostProcessing);
+                });
             }
         });
         return false;
     }
 
     @WorkerThread
-    protected void sortComponents(List<ResolvedComponentInfo> components) {
+    private void sortComponents(List<ResolvedComponentInfo> components) {
         mResolverListController.sort(components);
     }
 
     @MainThread
-    protected void onComponentsSorted(
-            @Nullable List<ResolvedComponentInfo> sortedComponents, boolean doPostProcessing) {
-        processSortedList(sortedComponents, doPostProcessing);
+    protected void onComponentsSorted(boolean doPostProcessing) {
         notifyDataSetChanged();
     }
 
-    protected void processSortedList(
-            @Nullable List<ResolvedComponentInfo> sortedComponents, boolean doPostProcessing) {
+    private void processSortedList(@Nullable List<ResolvedComponentInfo> sortedComponents) {
         final int n = sortedComponents != null ? sortedComponents.size() : 0;
         Trace.beginSection("ResolverListAdapter#processSortedList:" + n);
         if (n != 0) {
@@ -528,7 +533,6 @@ public class ResolverListAdapter extends BaseAdapter {
                 }
             }
 
-
             for (ResolvedComponentInfo rci : sortedComponents) {
                 final ResolveInfo ri = rci.getResolveInfoAt(0);
                 if (ri != null) {
@@ -537,10 +541,13 @@ public class ResolverListAdapter extends BaseAdapter {
             }
         }
 
+        Trace.endSection();
+    }
+
+    private void onSortedListProcessed(boolean doPostProcessing) {
         mResolverListCommunicator.sendVoiceChoicesIfNeeded();
         postListReadyRunnable(doPostProcessing, /* rebuildCompleted */ true);
         mIsTabLoaded = true;
-        Trace.endSection();
     }
 
     /**
@@ -570,8 +577,8 @@ public class ResolverListAdapter extends BaseAdapter {
         final Intent intent = rci.getIntentAt(0);
         final ResolveInfo add = rci.getResolveInfoAt(0);
         final Intent replaceIntent =
-                mResolverListCommunicator.getReplacementIntent(add.activityInfo, intent);
-        final Intent defaultIntent = mResolverListCommunicator.getReplacementIntent(
+                mResolverListController.getReplacementIntent(add.activityInfo, intent);
+        final Intent defaultIntent = mResolverListController.getReplacementIntent(
                 add.activityInfo, mTargetIntent);
         final DisplayResolveInfo dri = DisplayResolveInfo.newDisplayResolveInfo(
                 intent,
@@ -620,7 +627,10 @@ public class ResolverListAdapter extends BaseAdapter {
     }
 
     // Check whether {@code dri} should be added into mDisplayList.
-    protected boolean shouldAddResolveInfo(DisplayResolveInfo dri) {
+    private boolean shouldAddResolveInfo(DisplayResolveInfo dri) {
+        if (!mAppTargetPredicate.test(dri)) {
+            return false;
+        }
         // Checks if this info is already listed in display.
         for (DisplayResolveInfo existingInfo : mDisplayList) {
             if (ResolveInfoHelpers
@@ -817,8 +827,6 @@ public class ResolverListAdapter extends BaseAdapter {
     public final List<ResolvedComponentInfo> getResolversForUser(UserHandle userHandle) {
         return mResolverListController.getResolversForIntentAsUser(
                 /* shouldGetResolvedFilter= */ true,
-                mResolverListCommunicator.shouldGetActivityMetadata(),
-                mResolverListCommunicator.shouldGetOnlyDefaultActivities(),
                 mIntents,
                 userHandle);
     }
@@ -866,13 +874,13 @@ public class ResolverListAdapter extends BaseAdapter {
             ResolvedComponentInfo resolvedComponentInfo,
             PackageManager pm,
             Intent targetIntent,
-            ResolverListCommunicator resolverListCommunicator) {
+            ResolverListController resolverListController) {
         ResolveInfo resolveInfo = resolvedComponentInfo.getResolveInfoAt(0);
 
-        Intent pOrigIntent = resolverListCommunicator.getReplacementIntent(
+        Intent pOrigIntent = resolverListController.getReplacementIntent(
                 resolveInfo.activityInfo,
                 resolvedComponentInfo.getIntentAt(0));
-        Intent replacementIntent = resolverListCommunicator.getReplacementIntent(
+        Intent replacementIntent = resolverListController.getReplacementIntent(
                 resolveInfo.activityInfo, targetIntent);
 
         return DisplayResolveInfo.newDisplayResolveInfo(
@@ -889,12 +897,6 @@ public class ResolverListAdapter extends BaseAdapter {
      */
     public interface ResolverListCommunicator {
 
-        Intent getReplacementIntent(ActivityInfo activityInfo, Intent defIntent);
-
-        // ResolverListCommunicator
-        default void updateProfileViewButton() {
-        }
-
         void onPostListReady(ResolverListAdapter listAdapter, boolean updateUi,
                 boolean rebuildCompleted);
 
@@ -903,18 +905,6 @@ public class ResolverListAdapter extends BaseAdapter {
         default boolean useLayoutWithDefault() {
             return false;
         }
-
-        boolean shouldGetActivityMetadata();
-
-        /**
-         * @return true to filter only apps that can handle
-         *     {@link android.content.Intent#CATEGORY_DEFAULT} intents
-         */
-        default boolean shouldGetOnlyDefaultActivities() {
-            return true;
-        }
-
-        void onHandlePackagesChanged(ResolverListAdapter listAdapter);
     }
 
     /**
@@ -950,9 +940,9 @@ public class ResolverListAdapter extends BaseAdapter {
         public ViewHolder(View view) {
             itemView = view;
             defaultItemViewBackground = view.getBackground();
-            text = (TextView) view.findViewById(com.android.internal.R.id.text1);
-            text2 = (TextView) view.findViewById(com.android.internal.R.id.text2);
-            icon = (ImageView) view.findViewById(com.android.internal.R.id.icon);
+            text = (TextView) view.findViewById(android.R.id.text1);
+            text2 = (TextView) view.findViewById(android.R.id.text2);
+            icon = (ImageView) view.findViewById(android.R.id.icon);
         }
 
         public void bindLabel(CharSequence label, CharSequence subLabel) {

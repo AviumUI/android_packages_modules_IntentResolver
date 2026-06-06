@@ -74,7 +74,7 @@
     <string name="image_preview_a11y_description" msgid="297102643932491797">"Pildi eelvaate pisipilt"</string>
     <string name="video_preview_a11y_description" msgid="683440858811095990">"Video eelvaate pisipilt"</string>
     <string name="file_preview_a11y_description" msgid="7397224827802410602">"Faili eelvaate pisipilt"</string>
-    <string name="chooser_no_direct_share_targets" msgid="4233416657754261844">"Ei ole ühtki soovitatud inimest, kellega jagada"</string>
+    <string name="chooser_no_direct_share_targets" msgid="4233416657754261844">"Ei ole ühtki soovitatud inimest, kellega jagada."</string>
     <string name="usb_device_resolve_prompt_warn" msgid="4254493957548169620">"Sellele rakendusele pole antud salvestamise luba, kuid see saab heli jäädvustada selle USB-seadme kaudu."</string>
     <string name="resolver_personal_tab" msgid="1381052735324320565">"Isiklik"</string>
     <string name="resolver_work_tab" msgid="3588325717455216412">"Töö"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"Kopeeri tekst"</string>
     <string name="copy_link" msgid="3822142723771306592">"Kopeeri link"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Loobumine"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"Puudutage kohe jagamiseks"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Asetage mõlema telefoni ülemine osa üksteise peale, kuni need helendavad. &lt;a href=&gt;Kuidas see toimib?&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Sule"</string>
 </resources>

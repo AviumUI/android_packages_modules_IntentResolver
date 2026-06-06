@@ -19,21 +19,23 @@ package com.android.intentresolver;
 import static android.app.VoiceInteractor.PickOptionRequest.Option;
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.service.chooser.Flags.interactiveChooser;
+import static android.service.chooser.Flags.tapToShare;
 import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
 
 import static androidx.core.view.ViewKt.doOnNextLayout;
 import static androidx.lifecycle.LifecycleKt.getCoroutineScope;
 
 import static com.android.intentresolver.ChooserActionFactory.EDIT_SOURCE;
-import static com.android.intentresolver.Flags.launchEditorAsCurrentUser;
-import static com.android.intentresolver.Flags.refineSystemActions;
-import static com.android.intentresolver.Flags.synchronousDrawerOffsetCalculation;
+import static com.android.intentresolver.Flags.appTargetsPeekOut;
+import static com.android.intentresolver.Flags.desktopUi;
+import static com.android.intentresolver.Flags.tapShareNotification;
 import static com.android.intentresolver.ext.CreationExtrasExtKt.replaceDefaultArgs;
 import static com.android.intentresolver.profiles.MultiProfilePagerAdapter.PROFILE_PERSONAL;
 import static com.android.intentresolver.profiles.MultiProfilePagerAdapter.PROFILE_WORK;
+import static com.android.intentresolver.util.IntentUtils.prepareCrossProfileIntents;
+import static com.android.intentresolver.widget.ResolverDrawerLayoutExt.getVisibleAndCollapsedBoundsInWindow;
 import static com.android.intentresolver.widget.ViewExtensionsKt.isFullyVisible;
 import static com.android.internal.util.LatencyTracker.ACTION_LOAD_SHARE_SHEET;
-import static com.android.systemui.shared.Flags.usePreferredImageEditor;
 
 import static java.util.Objects.requireNonNull;
 
@@ -41,6 +43,7 @@ import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
 import android.app.VoiceInteractor;
+import android.app.WindowConfiguration;
 import android.app.admin.DevicePolicyEventLogger;
 import android.app.prediction.AppPredictor;
 import android.app.prediction.AppTarget;
@@ -54,7 +57,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.IntentSender;
 import android.content.SharedPreferences;
-import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
@@ -73,9 +75,7 @@ import android.stats.devicepolicy.DevicePolicyEnums;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
-import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewGroup.LayoutParams;
@@ -83,8 +83,7 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TabHost;
 import android.widget.TabWidget;
 import android.widget.TextView;
@@ -108,11 +107,13 @@ import com.android.intentresolver.chooser.DisplayResolveInfo;
 import com.android.intentresolver.chooser.MultiDisplayResolveInfo;
 import com.android.intentresolver.chooser.TargetInfo;
 import com.android.intentresolver.contentpreview.ChooserContentPreviewUi;
+import com.android.intentresolver.contentpreview.ContentPreviewType;
 import com.android.intentresolver.contentpreview.HeadlineGeneratorImpl;
 import com.android.intentresolver.data.model.ChooserRequest;
 import com.android.intentresolver.data.repository.ActivityModelRepository;
 import com.android.intentresolver.data.repository.DevicePolicyResources;
 import com.android.intentresolver.domain.interactor.UserInteractor;
+import com.android.intentresolver.emptystate.AlwaysTrueCrossProfileIntentsChecker;
 import com.android.intentresolver.emptystate.CompositeEmptyStateProvider;
 import com.android.intentresolver.emptystate.CrossProfileIntentsChecker;
 import com.android.intentresolver.emptystate.EmptyStateProvider;
@@ -140,7 +141,9 @@ import com.android.intentresolver.shared.model.ActivityModel;
 import com.android.intentresolver.shared.model.Profile;
 import com.android.intentresolver.shortcuts.AppPredictorFactory;
 import com.android.intentresolver.shortcuts.ShortcutLoader;
+import com.android.intentresolver.tapsharing.ui.TapShareNotificationViewFactory;
 import com.android.intentresolver.ui.ActionTitle;
+import com.android.intentresolver.ui.DrawerUiModeController;
 import com.android.intentresolver.ui.ProfilePagerResources;
 import com.android.intentresolver.ui.ShareResultSender;
 import com.android.intentresolver.ui.ShareResultSenderFactory;
@@ -150,7 +153,6 @@ import com.android.intentresolver.widget.ActionRow;
 import com.android.intentresolver.widget.ChooserNestedScrollView;
 import com.android.intentresolver.widget.ImagePreviewView;
 import com.android.intentresolver.widget.ResolverDrawerLayout;
-import com.android.intentresolver.widget.ResolverDrawerLayoutExt;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
 import com.android.internal.logging.MetricsLogger;
@@ -159,6 +161,7 @@ import com.android.internal.util.LatencyTracker;
 
 import com.google.common.collect.ImmutableList;
 
+import dagger.Lazy;
 import dagger.hilt.android.AndroidEntryPoint;
 
 import kotlinx.coroutines.CoroutineDispatcher;
@@ -176,6 +179,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -216,8 +220,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     //////////////////////////////////////////////////////////////////////////////////////////////
     // Inherited properties.
     //////////////////////////////////////////////////////////////////////////////////////////////
-    private static final String TAB_TAG_PERSONAL = "personal";
-    private static final String TAB_TAG_WORK = "work";
 
     private static final String LAST_SHOWN_PROFILE = "last_shown_tab_key";
     public static final String METRICS_CATEGORY_CHOOSER = "intent_chooser";
@@ -254,11 +256,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     private final Map<ChooserTarget, AppTarget> mDirectShareAppTargetCache = new HashMap<>();
     private final Map<ChooserTarget, ShortcutInfo> mDirectShareShortcutInfoCache = new HashMap<>();
 
-    static final int TARGET_TYPE_DEFAULT = 0;
-    static final int TARGET_TYPE_CHOOSER_TARGET = 1;
-    static final int TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER = 2;
-    static final int TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE = 3;
-
     private static final int SCROLL_STATUS_IDLE = 0;
     private static final int SCROLL_STATUS_SCROLLING_VERTICAL = 1;
     private static final int SCROLL_STATUS_SCROLLING_HORIZONTAL = 2;
@@ -283,6 +280,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     @Inject public IntentForwarding mIntentForwarding;
     @Inject public ShareResultSenderFactory mShareResultSenderFactory;
     @Inject public ActivityModelRepository mActivityModelRepository;
+    @Inject public DrawerUiModeController mDrawerUiModeController;
+    @Inject public Lazy<TapShareNotificationViewFactory> mTapShareNotificationFactory;
 
     private ActivityModel mActivityModel;
     private ChooserRequest mRequest;
@@ -301,12 +300,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     private int mCurrAvailableWidth = 0;
     private int mMaxTargetsPerRow = 1;
 
-    private static final int MAX_LOG_RANK_POSITION = 12;
-
-    // TODO: are these used anywhere? They should probably be migrated to ChooserRequestParameters.
-    private static final int MAX_EXTRA_INITIAL_INTENTS = 2;
-    private static final int MAX_EXTRA_CHOOSER_TARGETS = 2;
-
     private SharedPreferences mPinnedSharedPrefs;
     private static final String PINNED_SHARED_PREFS_NAME = "chooser_pin_settings";
 
@@ -319,7 +312,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     private final Map<Integer, ProfileRecord> mProfileRecords = new LinkedHashMap<>();
 
-    private boolean mExcludeSharedText = false;
     /**
      * When we intend to finish the activity with a shared element transition, we can't immediately
      * finish() when the transition is invoked, as the receiving end may not be able to start the
@@ -466,7 +458,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             }
             mPackageMonitorsRegistered = true;
         }
-        mChooserMultiProfilePagerAdapter.getActiveListAdapter().handlePackagesChanged();
+        handlePackagesChangeForAdapter(mChooserMultiProfilePagerAdapter.getActiveListAdapter());
     }
 
     @Override
@@ -547,7 +539,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
         maybeDisableRecentsScreenshot(mProfiles, mProfileAvailability);
 
-        if (!configureContentView(mTargetDataLoader)) {
+        if (!configureContentView()) {
             mPersonalPackageMonitor = createPackageMonitor(
                     mChooserMultiProfilePagerAdapter.getPersonalListAdapter());
             mPersonalPackageMonitor.register(
@@ -569,6 +561,11 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             mPackageMonitorsRegistered = true;
 
             mResolverDrawerLayout = initializeResolverDrawerLayout();
+            if (shouldUseDesktopUi()) {
+                mDrawerUiModeController.switchToDialog();
+            } else {
+                mDrawerUiModeController.switchToBottomsheet();
+            }
             mDrawerOffsetDelegate = new DrawerCollapseReservedHeightDelegate(
                     getResources().getDimensionPixelSize(
                             R.dimen.chooser_minimized_collapsed_height),
@@ -576,10 +573,9 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
             Intent intent = mRequest.getTargetIntent();
             final Set<String> categories = intent.getCategories();
-            MetricsLogger.action(this,
-                    mChooserMultiProfilePagerAdapter.getActiveListAdapter().hasFilteredItem()
-                            ? MetricsEvent.ACTION_SHOW_APP_DISAMBIG_APP_FEATURED
-                            : MetricsEvent.ACTION_SHOW_APP_DISAMBIG_NONE_FEATURED,
+            MetricsLogger.action(
+                    this,
+                    MetricsEvent.ACTION_SHOW_APP_DISAMBIG_NONE_FEATURED,
                     intent.getAction() + ":" + intent.getType() + ":"
                             + (categories != null ? Arrays.toString(categories.toArray())
                             : ""));
@@ -590,7 +586,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         mRefinementManager.getRefinementCompletion().observe(this, completion -> {
             if (completion.consume()) {
                 if (completion.getRefinedIntent() == null) {
-                    finish();
+                    dismissDrawerAndFinish();
                     return;
                 }
 
@@ -630,29 +626,23 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                     break;
 
                     case EDIT_ACTION: {
-                        if (usePreferredImageEditor()) {
-                            mShareResultSender.onActionSelected(ShareAction.SYSTEM_EDIT);
-                            mImageEditorActionFactory.getImageEditorTargetInfoAsync(
-                                    getCoroutineScope(getLifecycle()),
-                                    completion.getRefinedIntent(),
-                                    targetInfo -> launchImageEditor(targetInfo));
-                            return;
-                        } else {
-                            if (refinedActionFactory.getEditButtonRunnable() != null) {
-                                refinedActionFactory.getEditButtonRunnable().run();
-                            }
-                        }
+                        mShareResultSender.onActionSelected(ShareAction.SYSTEM_EDIT);
+                        mImageEditorActionFactory.getImageEditorTargetInfoAsync(
+                                getCoroutineScope(getLifecycle()),
+                                completion.getRefinedIntent(),
+                                this::launchImageEditor);
+                        return;
                     }
-                    break;
                 }
 
-                finish();
+                dismissDrawerAndFinish();
             }
         });
         ChooserContentPreviewUi.ActionFactory actionFactory =
                 decorateActionFactoryWithRefinement(
                         createChooserActionFactory(mRequest.getTargetIntent()));
         mChooserContentPreviewUi = new ChooserContentPreviewUi(
+                getResources(),
                 getCoroutineScope(getLifecycle()),
                 mViewModel.getPreviewDataProvider(),
                 mRequest,
@@ -662,27 +652,26 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 mEnterTransitionAnimationDelegate,
                 new HeadlineGeneratorImpl(this),
                 mRequest.getContentTypeHint(),
-                mRequest.getMetadataText());
+                mRequest.getMetadataText(),
+                mViewModel.isTextIncluded());
         updateStickyContentPreview();
 
-        if (usePreferredImageEditor()) {
-            mImageEditorActionFactory.getImageEditorTargetInfoAsync(
-                    getCoroutineScope(getLifecycle()),
-                    mRequest.getTargetIntent(),
-                    targetInfo -> mChooserContentPreviewUi.setImageEditorCallback(() -> {
-                        if (!mRefinementManager.maybeHandleSelection(
-                                RefinementType.EDIT_ACTION,
-                                List.of(mRequest.getTargetIntent()),
-                                null,
-                                mRequest.getRefinementIntentSender(),
-                                getApplication(),
-                                getMainThreadHandler())) {
-                            // No refinement needed, launch it.
-                            mShareResultSender.onActionSelected(ShareAction.SYSTEM_EDIT);
-                            launchImageEditor(targetInfo);
-                        }
-                    }));
-        }
+        mImageEditorActionFactory.getImageEditorTargetInfoAsync(
+                getCoroutineScope(getLifecycle()),
+                mRequest.getTargetIntent(),
+                targetInfo -> mChooserContentPreviewUi.setImageEditorCallback(() -> {
+                    if (!mRefinementManager.maybeHandleSelection(
+                            RefinementType.EDIT_ACTION,
+                            List.of(mRequest.getTargetIntent()),
+                            null,
+                            mRequest.getRefinementIntentSender(),
+                            getApplication(),
+                            getMainThreadHandler())) {
+                        // No refinement needed, launch it.
+                        mShareResultSender.onActionSelected(ShareAction.SYSTEM_EDIT);
+                        launchImageEditor(targetInfo);
+                    }
+                }));
 
         if (shouldShowStickyContentPreview()) {
             getEventLog().logActionShareWithPreview(
@@ -714,14 +703,52 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         Tracer.INSTANCE.markLaunched();
 
         if (isInteractiveSession()) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    0, this::dismissDrawerAndFinish);
             configureInteractiveSessionWindow();
             updateInteractiveArea();
+        }
+
+        if (tapToShare()) {
+            JavaFlowHelper.collectFirst(
+                    getCoroutineScope(getLifecycle()),
+                    mViewModel.getTapShareController().getNearbyDeviceSelection(),
+                    1,
+                    (result) -> {
+                        final TargetInfo targetInfo =
+                                DisplayResolveInfo.newDisplayResolveInfo(
+                                        mRequest.getTargetIntent(),
+                                        result.getResolveInfo(),
+                                        /* pLabel */ "",
+                                        /* pExtInfo */ "",
+                                        result.getTargetIntent());
+
+                        if (mRefinementManager.maybeHandleSelection(
+                                targetInfo,
+                                mRequest.getRefinementIntentSender(),
+                                getApplication(),
+                                getMainThreadHandler())) {
+                            // Refinement is in progress. The observer will handle the launch
+                            // and finish.
+                            return;
+                        }
+
+                        maybeRemoveSharedText(targetInfo);
+                        safelyStartActivity(targetInfo);
+                        dismissDrawerAndFinish();
+                    });
         }
     }
 
     private ResolverDrawerLayout initializeResolverDrawerLayout() {
-        final ResolverDrawerLayout rdl = requireViewById(com.android.internal.R.id.contentPanel);
-        rdl.setOnDismissedListener(() -> finish());
+        final ResolverDrawerLayout rdl = requireViewById(R.id.contentPanel);
+        rdl.setOnDismissedListener(() -> {
+            if (isInteractiveSession()) {
+                // the drawer is already animated out, no need to run the window animation.
+                disableActivityCloseAnimation();
+            }
+            finish();
+        });
 
         boolean hasTouchScreen =
                 mPackageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
@@ -743,12 +770,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             }
         }
 
-        if (synchronousDrawerOffsetCalculation()) {
-            rdl.setCollapsibleHeightReservedDelegate(
-                    this::syncHandleLayoutChange);
-        } else {
-            rdl.addOnLayoutChangeListener(this::handleLayoutChange);
-        }
+        rdl.setCollapsibleHeightReservedDelegate(this::syncHandleLayoutChange);
 
         rdl.setOnExpandedChangedListener(
                 isExpanded -> {
@@ -768,14 +790,12 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                     this, imageViewForTransition, ChooserActionFactory.IMAGE_EDITOR_SHARED_ELEMENT);
             safelyStartActivityAsUser(
                     editorTargetInfo,
-                    launchEditorAsCurrentUser() ? mUserInteractor.getLaunchedAs()
-                            : mProfiles.getPersonalHandle(),
+                    mUserInteractor.getLaunchedAs(),
                     options.toBundle());
         } else {
             safelyStartActivityAsUser(
                     editorTargetInfo,
-                    launchEditorAsCurrentUser() ? mUserInteractor.getLaunchedAs()
-                            : mProfiles.getPersonalHandle()
+                    mUserInteractor.getLaunchedAs()
             );
         }
         finish();
@@ -784,7 +804,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
-            finish();
+            dismissDrawerAndFinish();
             return true;
         }
 
@@ -843,7 +863,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     private void updateInteractiveArea() {
         if (!isInteractiveSession()) {
-            Log.wtf(TAG, "Unexpected user of the method; should be an interactive session");
+            Log.wtf(TAG, "Unexpected use of the method; should be an interactive session");
             return;
         }
         final View contentView = findViewById(android.R.id.content);
@@ -851,27 +871,31 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         if (contentView == null || rdl == null) {
             return;
         }
-        final Rect rect = new Rect();
+        final Rect bounds = new Rect();
+        final Rect collapsedBounds = new Rect();
+        final AtomicInteger oldTop = new AtomicInteger(0);
+        final AtomicInteger oldCollapsedTop = new AtomicInteger(0);
         contentView.getViewTreeObserver().addOnComputeInternalInsetsListener((info) -> {
-            int oldTop = rect.top;
-            ResolverDrawerLayoutExt.getVisibleBoundsInWindow(rdl, rect);
-            if (oldTop != rect.top) {
+            getVisibleAndCollapsedBoundsInWindow(rdl, bounds, collapsedBounds);
+            //
+            // correct the default bounds for the slide-in enter animation.
+            collapsedBounds.offset(0, -Math.round(rdl.getTranslationY()));
+            if (rdl.getVisibility() == View.VISIBLE
+                    && (oldTop.get() != bounds.top
+                            || oldCollapsedTop.get() != collapsedBounds.top)) {
+                oldTop.set(bounds.top);
+                oldCollapsedTop.set(collapsedBounds.top);
                 Window w = getWindow();
-                WindowManager.LayoutParams wa = w == null ? null : w.getAttributes();
-                final Rect r;
+                final WindowManager.LayoutParams wa = w == null ? null : w.getAttributes();
                 if (wa != null && (wa.x != 0 || wa.y != 0)) {
-                    r = mTmpRect;
-                    r.set(rect);
-                    r.offset(wa.x, wa.y);
-                } else {
-                    r = rect;
+                    bounds.offset(wa.x, wa.y);
+                    collapsedBounds.offset(wa.x, wa.y);
                 }
-                if (rdl.getVisibility() == View.VISIBLE) {
-                    mViewModel.getInteractiveSessionInteractor().sendChooserWindowSize(r);
-                }
+                mViewModel.getInteractiveSessionInteractor().sendChooserWindowSize(
+                        bounds, collapsedBounds);
             }
             info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION);
-            info.touchableRegion.set(rect);
+            info.touchableRegion.set(bounds);
         });
     }
 
@@ -993,7 +1017,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         }
         setTabsViewEnabled(false);
         if (mSystemWindowInsets != null) {
-            applyFooterView(mSystemWindowInsets.bottom);
+            mDrawerUiModeController.applyInsets(
+                    mChooserMultiProfilePagerAdapter, mSystemWindowInsets);
         }
     }
 
@@ -1011,7 +1036,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         if (tabs != null) {
             tabs.setEnabled(isEnabled);
         }
-        View tabContent = mTabHost.findViewById(com.android.internal.R.id.profile_pager);
+        View tabContent = mTabHost.findViewById(R.id.profile_pager);
         if (tabContent != null) {
             tabContent.setEnabled(isEnabled);
         }
@@ -1019,6 +1044,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     @Override
     protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
         if (mViewPager != null) {
             int profile = savedInstanceState.getInt(LAST_SHOWN_PROFILE);
             int profileNumber = mChooserMultiProfilePagerAdapter.getPageNumberForProfile(profile);
@@ -1134,15 +1160,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             return false;
         }
         int numberOfProfiles = mChooserMultiProfilePagerAdapter.getItemCount();
-        // TODO(b/280988288): If the ChooserActivity is shown we should consider showing the
-        //  correct intent-picker UIs (e.g., mini-resolver) if it was launched without
-        //  ACTION_SEND.
-        if (numberOfProfiles == 1 && maybeAutolaunchIfSingleTarget()) {
-            return true;
-        } else if (maybeAutolaunchIfCrossProfileSupported()) {
-            return true;
-        }
-        return false;
+        return (numberOfProfiles == 1 && maybeAutolaunchIfSingleTarget())
+                || maybeAutolaunchIfCrossProfileSupported();
     }
 
     @Override // ResolverListCommunicator
@@ -1182,19 +1201,9 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
         // While there may already be a filtered item, we can only use it in the title if the list
         // is already sorted and all information relevant to it is already in the list.
-        final boolean named =
-                mChooserMultiProfilePagerAdapter.getActiveListAdapter().getFilteredPosition() >= 0;
-        if (title == ActionTitle.DEFAULT && defaultTitleRes != 0) {
-            return getString(defaultTitleRes);
-        } else {
-            return named
-                    ? getString(
-                    title.namedTitleRes,
-                    getOrLoadDisplayLabel(
-                            mChooserMultiProfilePagerAdapter
-                                    .getActiveListAdapter().getFilteredItem()))
-                    : getString(title.titleRes);
-        }
+        return title == ActionTitle.DEFAULT && defaultTitleRes != 0
+                ? getString(defaultTitleRes)
+                : getString(title.titleRes);
     }
 
     /**
@@ -1207,7 +1216,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         }
         if (!mProfiles.getWorkProfilePresent()
                 && listAdapter.getCount() == 0 && listAdapter.getPlaceholderCount() == 0) {
-            final TextView titleView = findViewById(com.android.internal.R.id.title);
+            final TextView titleView = findViewById(android.R.id.title);
             if (titleView != null) {
                 titleView.setVisibility(View.GONE);
             }
@@ -1219,17 +1228,13 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                         mRequest.getDefaultTitleResource());
 
         if (!TextUtils.isEmpty(title)) {
-            final TextView titleView = findViewById(com.android.internal.R.id.title);
+            final TextView titleView = findViewById(android.R.id.title);
             if (titleView != null) {
                 titleView.setText(title);
             }
             setTitle(title);
         }
 
-        final ImageView iconView = findViewById(com.android.internal.R.id.icon);
-        if (iconView != null) {
-            listAdapter.loadFilteredItemIconTaskAsync(iconView);
-        }
         mHeaderCreatorUser = listAdapter.getUserHandle();
     }
 
@@ -1318,7 +1323,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     // @NonFinalForTesting
     @VisibleForTesting
     protected CrossProfileIntentsChecker createCrossProfileIntentsChecker() {
-        return new CrossProfileIntentsChecker(getContentResolver());
+        return new AlwaysTrueCrossProfileIntentsChecker(getContentResolver());
     }
 
     protected final EmptyStateProvider createEmptyStateProvider(
@@ -1385,13 +1390,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         safelyStartActivityAsUser(cti, user, null);
     }
 
-    @Override // ResolverListCommunicator
-    public final void onHandlePackagesChanged(ResolverListAdapter listAdapter) {
-        mChooserMultiProfilePagerAdapter.onHandlePackagesChanged(
-                (ChooserListAdapter) listAdapter,
-                mProfileAvailability.getWaitingToEnableProfile());
-    }
-
     final Option optionForChooserTarget(TargetInfo target, int index) {
         return new Option(getOrLoadDisplayLabel(target), index);
     }
@@ -1424,7 +1422,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
      * Sets up the content view.
      * @return <code>true</code> if the activity is finishing and creation should halt.
      */
-    private boolean configureContentView(TargetDataLoader targetDataLoader) {
+    private boolean configureContentView() {
         if (mChooserMultiProfilePagerAdapter.getActiveListAdapter() == null) {
             throw new IllegalStateException("mMultiProfilePagerAdapter.getCurrentListAdapter() "
                     + "cannot be null.");
@@ -1435,9 +1433,12 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         boolean rebuildCompleted = mChooserMultiProfilePagerAdapter.rebuildTabs(
                 mProfiles.getWorkProfilePresent());
 
-        setContentView(R.layout.chooser_grid_scrollable_preview);
-        mTabHost = findViewById(com.android.internal.R.id.profile_tabhost);
-        mViewPager = requireViewById(com.android.internal.R.id.profile_pager);
+        int layoutId = desktopUi()
+                ? R.layout.chooser_grid_preview
+                : R.layout.chooser_grid_scrollable_preview;
+        setContentView(layoutId);
+        mTabHost = findViewById(R.id.profile_tabhost);
+        mViewPager = requireViewById(R.id.profile_pager);
         mChooserMultiProfilePagerAdapter.setupViewPager(mViewPager);
         ChooserNestedScrollView scrollableContainer =
                 requireViewById(R.id.chooser_scrollable_container);
@@ -1448,13 +1449,16 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 // NestedScrollView's view implementation of the method  will  scroll to the
                 // focused view. As we don't want to change drawer's position upon tab change,
                 // ignore focus requests from tab RecyclerViews.
-                focused == null || focused.getId() != com.android.internal.R.id.resolver_list);
+                focused == null || focused.getId() != R.id.resolver_list);
         boolean result = postRebuildList(rebuildCompleted);
         Trace.endSection();
         return result;
     }
 
-    protected void onExitButtonClicked(View v) {
+    /**
+     * On click of the exit button (id/exit_button), finish the activity.
+     */
+    public void onExitButtonClicked(View v) {
         finish();
     }
 
@@ -1469,46 +1473,16 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     }
 
     /**
-     * Add a label to signify that the user can pick a different app.
-     * @param adapter The adapter used to provide data to item views.
-     */
-    public void addUseDifferentAppLabelIfNecessary(ResolverListAdapter adapter) {
-        final boolean useHeader = adapter.hasFilteredItem();
-        if (useHeader) {
-            FrameLayout stub = findViewById(com.android.internal.R.id.stub);
-            stub.setVisibility(View.VISIBLE);
-            TextView textView = (TextView) LayoutInflater.from(this).inflate(
-                    R.layout.resolver_different_item_header, null, false);
-            if (mProfiles.getWorkProfilePresent()) {
-                textView.setGravity(Gravity.CENTER);
-            }
-            stub.addView(textView);
-        }
-    }
-
-    private void setupViewVisibilities() {
-        ChooserListAdapter activeListAdapter =
-                mChooserMultiProfilePagerAdapter.getActiveListAdapter();
-        if (!mChooserMultiProfilePagerAdapter.shouldShowEmptyStateScreen(activeListAdapter)) {
-            addUseDifferentAppLabelIfNecessary(activeListAdapter);
-        }
-    }
-
-    /**
      * Finishing procedures to be performed after the list has been rebuilt.
      * @param rebuildCompleted
      * @return <code>true</code> if the activity is finishing and creation should halt.
      */
     final boolean postRebuildListInternal(boolean rebuildCompleted) {
-        int count = mChooserMultiProfilePagerAdapter.getActiveListAdapter().getUnfilteredCount();
-
         // We only rebuild asynchronously when we have multiple elements to sort. In the case where
         // we're already done, we can check if we should auto-launch immediately.
         if (rebuildCompleted && maybeAutolaunchActivity()) {
             return true;
         }
-
-        setupViewVisibilities();
 
         if (mProfiles.getWorkProfilePresent()
                 || (mProfiles.getPrivateProfilePresent()
@@ -1526,7 +1500,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 mTabHost,
                 mViewPager,
                 R.layout.resolver_profile_tab_button,
-                com.android.internal.R.id.profile_pager,
+                R.id.profile_pager,
                 () -> onProfileTabSelected(mViewPager.getCurrentItem()),
                 new OnProfileSelectedListener() {
                     @Override
@@ -1540,9 +1514,17 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         mOnSwitchOnWorkSelectedListener = () -> {
             View workTab = mTabHost.getTabWidget().getChildAt(
                     mChooserMultiProfilePagerAdapter.getPageNumberForProfile(PROFILE_WORK));
+            boolean wasFocusable = workTab.isFocusable();
+            boolean wasFocusableInTouchMode = workTab.isFocusableInTouchMode();
             workTab.setFocusable(true);
             workTab.setFocusableInTouchMode(true);
             workTab.requestFocus();
+            // Reset the focusable-in-touch-mode flag, as taps are processed differently in this
+            // mode. I.e., when an unfocused view is tapped, it requests focus first. If the request
+            // succeeds, the rest of the touch event processing logic is ignored (e.g., the
+            // onClickListener is not invoked).
+            workTab.setFocusableInTouchMode(wasFocusableInTouchMode);
+            workTab.setFocusable(wasFocusable);
         };
     }
 
@@ -1639,7 +1621,12 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             ChooserGridAdapter adapter = createChooserGridAdapter(
                     context,
                     isCrossProfile
-                            ? request.getCrossProfilePayloadIntents()
+                            ? prepareCrossProfileIntents(
+                                    getContentResolver(),
+                                    mRequest.getTargetIntent(),
+                                    request.getCrossProfilePayloadIntents(),
+                                    getEffectiveProfile(launchedAs).getPrimary().getHandle(),
+                                    getEffectiveProfile(profile).getPrimary().getHandle())
                             : request.getPayloadIntents(),
                     isCrossProfile ? null : initialIntentArray,
                     profile.getPrimary().getHandle()
@@ -1655,7 +1642,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         EmptyStateProvider emptyStateProvider =
                 createEmptyStateProvider(profileHelper, profileAvailability);
 
-        Supplier<Boolean> workProfileQuietModeChecker =
+        BooleanSupplier workProfileQuietModeChecker =
                 () -> !(profileHelper.getWorkProfilePresent()
                         && profileAvailability.isAvailable(
                         requireNonNull(profileHelper.getWorkProfile())));
@@ -1670,6 +1657,15 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 profileHelper.getCloneHandle(),
                 maxTargetsPerRow,
                 expandDrawerDelegate);
+    }
+
+    private Profile getEffectiveProfile(Profile profile) {
+        // When sharing into or out of Private profile, perform the check using the parent profile
+        // instead. (Hard-coded application of CROSS_PROFILE_CONTENT_SHARING_DELEGATE_FROM_PARENT)
+        // Assumption baked into design: "Personal" profile is the parent of all other profiles.
+        return profile.getType() == Profile.Type.PRIVATE
+                ? mProfiles.getPersonalProfile()
+                : profile;
     }
 
     protected EmptyStateProvider createBlockerEmptyStateProvider() {
@@ -1725,14 +1721,17 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        mChooserMultiProfilePagerAdapter.getActiveListAdapter().handlePackagesChanged();
+        handlePackagesChangeForAdapter(
+                mChooserMultiProfilePagerAdapter.getActiveListAdapter());
 
+        if (shouldUseDesktopUi()) {
+            mDrawerUiModeController.switchToDialog();
+        } else {
+            mDrawerUiModeController.switchToBottomsheet();
+        }
         if (mSystemWindowInsets != null) {
-            mResolverDrawerLayout.setPadding(
-                    mSystemWindowInsets.left,
-                    mSystemWindowInsets.top,
-                    mSystemWindowInsets.right,
-                    0);
+            mDrawerUiModeController.applyInsets(
+                    mChooserMultiProfilePagerAdapter, mSystemWindowInsets);
         }
         if (mViewPager.isLayoutRtl()) {
             mChooserMultiProfilePagerAdapter.setupViewPager(mViewPager);
@@ -1745,6 +1744,18 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         adjustPreviewWidth(newConfig.orientation, null);
         updateStickyContentPreview();
         updateTabPadding();
+    }
+
+    private void handlePackagesChangeForAdapter(ChooserListAdapter adapter) {
+        ProfileRecord record = getProfileRecord(adapter.getUserHandle());
+        ShortcutLoader shortcutLoader = record == null ? null : record.shortcutLoader;
+        if (shortcutLoader != null) {
+            shortcutLoader.reset();
+        }
+        adapter.resetDirectTargets();
+        mChooserMultiProfilePagerAdapter.onHandlePackagesChanged(
+                adapter,
+                mProfileAvailability.getWaitingToEnableProfile());
     }
 
     private boolean shouldDisplayLandscape(int orientation) {
@@ -1770,12 +1781,12 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
         parent = parent == null ? getWindow().getDecorView() : parent;
 
-        updateLayoutWidth(com.android.internal.R.id.content_preview_file_layout, width, parent);
+        updateLayoutWidth(R.id.content_preview_file_layout, width, parent);
     }
 
     private void updateTabPadding() {
         if (mProfiles.getWorkProfilePresent()) {
-            View tabs = findViewById(com.android.internal.R.id.tabs);
+            View tabs = findViewById(android.R.id.tabs);
             float iconSize = getResources().getDimension(R.dimen.chooser_icon_size);
             // The entire width consists of icons or padding. Divide the item padding in half to get
             // paddingHorizontal.
@@ -1837,30 +1848,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         mProfileRecords.clear();
     }
 
-    @Override // ResolverListCommunicator
-    public Intent getReplacementIntent(ActivityInfo aInfo, Intent defIntent) {
-        Intent result = defIntent;
-        if (mRequest.getReplacementExtras() != null) {
-            final Bundle replExtras =
-                    mRequest.getReplacementExtras().getBundle(aInfo.packageName);
-            if (replExtras != null) {
-                result = new Intent(defIntent);
-                result.putExtras(replExtras);
-            }
-        }
-        if (aInfo.name.equals(IntentForwarderActivity.FORWARD_INTENT_TO_PARENT)
-                || aInfo.name.equals(IntentForwarderActivity.FORWARD_INTENT_TO_MANAGED_PROFILE)) {
-            result = Intent.createChooser(result,
-                    getIntent().getCharSequenceExtra(Intent.EXTRA_TITLE));
-
-            // Don't auto-launch single intents if the intent is being forwarded. This is done
-            // because automatically launching a resolving application as a response to the user
-            // action of switching accounts is pretty unexpected.
-            result.putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false);
-        }
-        return result;
-    }
-
     private void maybeSendShareResult(TargetInfo cti, UserHandle launchedAsUser) {
         final ComponentName target = cti.getResolvedComponentName();
         if (target != null) {
@@ -1878,15 +1865,10 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             adapter.addServiceResults(
                     /* origTarget */ null,
                     new ArrayList<>(mRequest.getCallerChooserTargets()),
-                    TARGET_TYPE_DEFAULT,
+                    /*isShortcutResult = */ false,
                     /* directShareShortcutInfoCache */ Collections.emptyMap(),
                     /* directShareAppTargetCache */ Collections.emptyMap());
         }
-    }
-
-    @Override // ResolverListCommunicator
-    public boolean shouldGetActivityMetadata() {
-        return true;
     }
 
     public boolean shouldAutoLaunchSingleChoice(TargetInfo target) {
@@ -1947,134 +1929,88 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         return !target.isSuspended();
     }
 
-    @Override
-    public void startSelected(int which, /* unused */ boolean always, boolean filtered) {
-        ChooserListAdapter currentListAdapter =
-                mChooserMultiProfilePagerAdapter.getActiveListAdapter();
-        TargetInfo targetInfo = currentListAdapter
-                .targetInfoForPosition(which, filtered);
-        if (targetInfo != null && targetInfo.isNotSelectableTargetInfo()) {
-            return;
-        }
-
-        final long selectionCost = System.currentTimeMillis() - mChooserShownTime;
-
-        if ((targetInfo != null) && targetInfo.isMultiDisplayResolveInfo()) {
-            MultiDisplayResolveInfo mti = (MultiDisplayResolveInfo) targetInfo;
+    private void onTargetSelected(TargetSelectionInfo selectionInfo) {
+        if (selectionInfo.getTargetInfo().isMultiDisplayResolveInfo()) {
+            MultiDisplayResolveInfo mti = (MultiDisplayResolveInfo) selectionInfo.getTargetInfo();
             if (!mti.hasSelected()) {
                 // Add userHandle based badge to the stackedAppDialogBox.
                 ChooserStackedAppDialogFragment.show(
                         getSupportFragmentManager(),
-                        mti,
-                        which,
-                        targetInfo.getResolveInfo().userHandle);
+                        selectionInfo,
+                        selectionInfo.getTargetInfo().getResolveInfo().userHandle);
                 return;
             }
         }
+        startSelected(selectionInfo);
+    }
+
+    @Override
+    public void startSelected(TargetSelectionInfo selectionInfo) {
+        final long selectionCost = System.currentTimeMillis() - mChooserShownTime;
+
         if (isFinishing()) {
             return;
         }
 
-        TargetInfo target = mChooserMultiProfilePagerAdapter.getActiveListAdapter()
-                .targetInfoForPosition(which, filtered);
-        if (target != null) {
-            if (onTargetSelected(target)) {
-                MetricsLogger.action(
-                        this, MetricsEvent.ACTION_APP_DISAMBIG_TAP);
-                MetricsLogger.action(this,
-                        mChooserMultiProfilePagerAdapter.getActiveListAdapter().hasFilteredItem()
-                                ? MetricsEvent.ACTION_HIDE_APP_DISAMBIG_APP_FEATURED
-                                : MetricsEvent.ACTION_HIDE_APP_DISAMBIG_NONE_FEATURED);
-                Log.d(TAG, "onTargetSelected() returned true, finishing! " + target);
-                finish();
-            }
+        if (onTargetSelected(selectionInfo.getTargetInfo())) {
+            MetricsLogger.action(
+                    this, MetricsEvent.ACTION_APP_DISAMBIG_TAP);
+            MetricsLogger.action(this, MetricsEvent.ACTION_HIDE_APP_DISAMBIG_NONE_FEATURED);
+            Log.d(TAG, "onTargetSelected() returned true, finishing! "
+                    + selectionInfo.getTargetInfo());
+            finish();
         }
 
-        // TODO: both of the conditions around this switch logic *should* be redundant, and
-        // can be removed if certain invariants can be guaranteed. In particular, it seems
-        // like targetInfo (from `ChooserListAdapter.targetInfoForPosition()`) is *probably*
-        // expected to be null only at out-of-bounds indexes where `getPositionTargetType()`
-        // returns TARGET_BAD; then the switch falls through to a default no-op, and we don't
-        // need to null-check targetInfo. We only need the null check if it's possible that
-        // the ChooserListAdapter contains null elements "in the middle" of its list data,
-        // such that they're classified as belonging to one of the real target types. That
-        // should probably never happen. But why would this method ever be invoked with a
-        // null target at all? Even an out-of-bounds index should never be "selected"...
-        if ((currentListAdapter.getCount() > 0) && (targetInfo != null)) {
-            boolean includedExtraTextWhenSharingFile = !mExcludeSharedText
-                && mRequest.getCallerAllowsTextToggle()
-                && mChooserContentPreviewUi != null
-                && mChooserContentPreviewUi.hasFilesPlusTextContentPreviewUi();
-            switch (currentListAdapter.getPositionTargetType(which)) {
-                case ChooserListAdapter.TARGET_SERVICE:
-                    getEventLog().logShareTargetSelected(
-                            EventLog.SELECTION_TYPE_SERVICE,
-                            targetInfo.getResolveInfo().activityInfo.processName,
-                            which,
-                            /* directTargetAlsoRanked= */ getRankedPosition(targetInfo),
-                            mRequest.getCallerChooserTargets().size(),
-                            targetInfo.getHashedTargetIdForMetrics(this),
-                            targetInfo.isPinned(),
-                            mIsSuccessfullySelected,
-                            selectionCost,
-                            includedExtraTextWhenSharingFile
-                    );
-                    return;
-                case ChooserListAdapter.TARGET_CALLER:
-                case ChooserListAdapter.TARGET_STANDARD:
-                    getEventLog().logShareTargetSelected(
-                            EventLog.SELECTION_TYPE_APP,
-                            targetInfo.getResolveInfo().activityInfo.processName,
-                            (which - currentListAdapter.getSurfacedTargetInfo().size()),
-                            /* directTargetAlsoRanked= */ -1,
-                            currentListAdapter.getCallerTargetCount(),
-                            /* directTargetHashed= */ null,
-                            targetInfo.isPinned(),
-                            mIsSuccessfullySelected,
-                            selectionCost,
-                            includedExtraTextWhenSharingFile
-                    );
-                    return;
-                case ChooserListAdapter.TARGET_STANDARD_AZ:
-                    // A-Z targets are unranked standard targets; we use a value of -1 to mark that
-                    // they are from the alphabetical pool.
-                    // TODO: why do we log a different selection type if the -1 value already
-                    // designates the same condition?
-                    getEventLog().logShareTargetSelected(
-                            EventLog.SELECTION_TYPE_STANDARD,
-                            targetInfo.getResolveInfo().activityInfo.processName,
-                            /* value= */ -1,
-                            /* directTargetAlsoRanked= */ -1,
-                            /* numCallerProvided= */ 0,
-                            /* directTargetHashed= */ null,
-                            /* isPinned= */ false,
-                            mIsSuccessfullySelected,
-                            selectionCost,
-                            includedExtraTextWhenSharingFile
-                    );
-            }
+        boolean includedExtraTextWhenSharingFile =
+                mChooserContentPreviewUi.isTextToggleShown() && mViewModel.isTextIncluded();
+        switch (selectionInfo.getTargetType()) {
+            case ChooserListAdapter.TARGET_SERVICE:
+                getEventLog().logShareTargetSelected(
+                        EventLog.SELECTION_TYPE_SERVICE,
+                        selectionInfo.getTargetInfo().getResolveInfo().activityInfo.processName,
+                        selectionInfo.getPosition(),
+                        selectionInfo.getDirectTargetAlsoRanked(),
+                        mRequest.getCallerChooserTargets().size(),
+                        selectionInfo.getTargetInfo().getHashedTargetIdForMetrics(this),
+                        selectionInfo.getTargetInfo().isPinned(),
+                        mIsSuccessfullySelected,
+                        selectionCost,
+                        includedExtraTextWhenSharingFile
+                );
+                return;
+            case ChooserListAdapter.TARGET_CALLER:
+            case ChooserListAdapter.TARGET_STANDARD:
+                getEventLog().logShareTargetSelected(
+                        EventLog.SELECTION_TYPE_APP,
+                        selectionInfo.getTargetInfo().getResolveInfo().activityInfo.processName,
+                        selectionInfo.getPosition(),
+                        /* directTargetAlsoRanked= */ -1,
+                        mRequest.getCallerChooserTargets().size(),
+                        /* directTargetHashed= */ null,
+                        selectionInfo.getTargetInfo().isPinned(),
+                        mIsSuccessfullySelected,
+                        selectionCost,
+                        includedExtraTextWhenSharingFile
+                );
+                return;
+            case ChooserListAdapter.TARGET_STANDARD_AZ:
+                // A-Z targets are unranked standard targets; we use a value of -1 to mark that
+                // they are from the alphabetical pool.
+                // TODO: why do we log a different selection type if the -1 value already
+                // designates the same condition?
+                getEventLog().logShareTargetSelected(
+                        EventLog.SELECTION_TYPE_STANDARD,
+                        selectionInfo.getTargetInfo().getResolveInfo().activityInfo.processName,
+                        /* value= */ -1,
+                        /* directTargetAlsoRanked= */ -1,
+                        /* numCallerProvided= */ 0,
+                        /* directTargetHashed= */ null,
+                        /* isPinned= */ false,
+                        mIsSuccessfullySelected,
+                        selectionCost,
+                        includedExtraTextWhenSharingFile
+                );
         }
-    }
-
-    private int getRankedPosition(TargetInfo targetInfo) {
-        String targetPackageName =
-                targetInfo.getChooserTargetComponentName().getPackageName();
-        ChooserListAdapter currentListAdapter =
-                mChooserMultiProfilePagerAdapter.getActiveListAdapter();
-        int maxRankedResults = Math.min(
-                currentListAdapter.getDisplayResolveInfoCount(), MAX_LOG_RANK_POSITION);
-
-        for (int i = 0; i < maxRankedResults; i++) {
-            if (currentListAdapter.getDisplayResolveInfo(i)
-                    .getResolveInfo().activityInfo.packageName.equals(targetPackageName)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    protected void applyFooterView(int height) {
-        mChooserMultiProfilePagerAdapter.setFooterHeightInEveryAdapter(height);
     }
 
     private void logDirectShareTargetReceived(UserHandle forUser) {
@@ -2133,7 +2069,9 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         // "image/png" and provides an alternative intent to share only the link with mime type
         // "text/uri". Should there be a target that accepts only the latter, the alternative intent
         // will be used and we don't want to exclude the link from it.
-        if (mExcludeSharedText && originalTargetIntent.filterEquals(targetIntent)) {
+        // Toggleable text should only be omitted when the user has been presented with the toggle.
+        if ((mChooserContentPreviewUi.isTextToggleShown() && !mViewModel.isTextIncluded())
+                && originalTargetIntent.filterEquals(targetIntent)) {
             targetIntent.removeExtra(Intent.EXTRA_TEXT);
         }
     }
@@ -2205,12 +2143,10 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             List<Intent> payloadIntents,
             Intent[] initialIntents,
             UserHandle userHandle) {
-        ChooserListAdapter chooserListAdapter = createChooserListAdapter(
+        final ChooserListAdapter chooserListAdapter = createChooserListAdapter(
                 context,
                 payloadIntents,
                 initialIntents,
-                /* TODO: not used, remove. rList= */ null,
-                /* TODO: not used, remove. filterLastUsed= */ false,
                 createListController(userHandle),
                 userHandle,
                 mRequest.getTargetIntent(),
@@ -2222,16 +2158,14 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 context,
                 new ChooserGridAdapter.ChooserActivityDelegate() {
                     @Override
-                    public void onTargetSelected(int itemIndex) {
-                        startSelected(itemIndex, false, true);
+                    public void onTargetSelected(TargetSelectionInfo selectionInfo) {
+                        ChooserActivity.this.onTargetSelected(selectionInfo);
                     }
 
                     @Override
                     public void onTargetLongPressed(int selectedPosition) {
                         final TargetInfo longPressedTargetInfo =
-                                mChooserMultiProfilePagerAdapter
-                                .getActiveListAdapter()
-                                .targetInfoForPosition(
+                                chooserListAdapter.targetInfoForPosition(
                                         selectedPosition, /* filtered= */ true);
                         // Only a direct share target or an app target is expected
                         if (longPressedTargetInfo.isDisplayResolveInfo()
@@ -2241,7 +2175,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                     }
                 },
                 chooserListAdapter,
-                shouldShowContentPreview(),
+                /*shouldShowDirectTargets =*/ shouldShowContentPreview()
+                        && !ActivityManager.isLowRamDeviceStatic(),
                 mMaxTargetsPerRow);
     }
 
@@ -2250,8 +2185,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             Context context,
             List<Intent> payloadIntents,
             Intent[] initialIntents,
-            List<ResolveInfo> rList,
-            boolean filterLastUsed,
             ResolverListController resolverListController,
             UserHandle userHandle,
             Intent targetIntent,
@@ -2262,8 +2195,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 context,
                 payloadIntents,
                 initialIntents,
-                rList,
-                filterLastUsed,
                 resolverListController,
                 userHandle,
                 targetIntent,
@@ -2273,13 +2204,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 getEventLog(),
                 maxTargetsPerRow,
                 initialIntentsUserSpace,
-                mTargetDataLoader,
-                () -> {
-                    ProfileRecord record = getProfileRecord(userHandle);
-                    if (record != null && record.shortcutLoader != null) {
-                        record.shortcutLoader.reset();
-                    }
-                });
+                mTargetDataLoader
+        );
     }
 
     private void onWorkProfileStatusUpdated() {
@@ -2325,21 +2251,17 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         return new ChooserListController(
                 this,
                 mPackageManager,
-                mRequest.getTargetIntent(),
-                mRequest.getReferrerPackage(),
+                mRequest,
+                // TODO: incorporate into the ChooserRequest
+                getIntent().getCharSequenceExtra(Intent.EXTRA_TITLE),
                 mViewModel.getActivityModel().getLaunchedFromUid(),
                 resolverComparator,
-                mProfiles.getQueryIntentsHandle(userHandle),
-                mRequest.getFilteredComponentNames(),
-                mPinnedSharedPrefs);
+                mPinnedSharedPrefs,
+                mMaxTargetsPerRow);
     }
 
     private ChooserContentPreviewUi.ActionFactory decorateActionFactoryWithRefinement(
             ChooserContentPreviewUi.ActionFactory originalFactory) {
-        if (!refineSystemActions()) {
-            return originalFactory;
-        }
-
         return new ChooserContentPreviewUi.ActionFactory() {
             @Override
             @Nullable
@@ -2387,8 +2309,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             }
 
             @Override
-            public Consumer<Boolean> getExcludeSharedTextAction() {
-                return originalFactory.getExcludeSharedTextAction();
+            public Consumer<Boolean> getIncludeSharedTextAction() {
+                return originalFactory.getIncludeSharedTextAction();
             }
         };
     }
@@ -2401,7 +2323,9 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 mRequest.getChooserActions(),
                 mImageEditor,
                 getEventLog(),
-                (isExcluded) -> mExcludeSharedText = isExcluded,
+                (isIncluded) -> {
+                    mViewModel.setTextIncluded(isIncluded);
+                },
                 this::getFirstVisibleImgPreviewView,
                 new ChooserActionFactory.ActionActivityStarter() {
                     @Override
@@ -2449,38 +2373,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         }
         Log.d(TAG, "finishWithStatus: result=" + status);
         finish();
-    }
-
-    /*
-     * Need to dynamically adjust how many icons can fit per row before we add them,
-     * which also means setting the correct offset to initially show the content
-     * preview area + 2 rows of targets
-     */
-    private void handleLayoutChange(View v, int left, int top, int right, int bottom, int oldLeft,
-            int oldTop, int oldRight, int oldBottom) {
-        if (!shouldUpdateDrawerOffset()) {
-            return;
-        }
-
-        final int availableWidth = right - left - v.getPaddingLeft() - v.getPaddingRight();
-        maybeUpdateTabPadding(availableWidth);
-        mCurrAvailableWidth = availableWidth;
-
-        if (mChooserMultiProfilePagerAdapter.getActiveProfile() != mInitialProfile) {
-            return;
-        }
-
-        RecyclerView recyclerView = mChooserMultiProfilePagerAdapter.getActiveAdapterView();
-        ChooserGridAdapter gridAdapter = mChooserMultiProfilePagerAdapter.getCurrentRootAdapter();
-        getMainThreadHandler().post(() -> {
-            if (mResolverDrawerLayout == null) {
-                return;
-            }
-            int offset = mDrawerOffsetDelegate.getReservedHeight(
-                    bottom - top, recyclerView, gridAdapter, mSystemWindowInsets);
-            mResolverDrawerLayout.setCollapsibleHeightReserved(offset);
-            mEnterTransitionAnimationDelegate.markOffsetCalculated();
-        });
     }
 
     /*
@@ -2579,18 +2471,20 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             return offset;
         }
 
-        View stickyContentPreview = findViewById(com.android.internal.R.id.content_preview_container);
+        View stickyContentPreview = findViewById(R.id.content_preview_container);
         if (shouldShowStickyContentPreview() && isStickyContentPreviewShowing()) {
             offset += stickyContentPreview.getHeight();
         }
 
         if (mProfiles.getProfiles().size() > 1) {
-            offset += findViewById(com.android.internal.R.id.tabs).getHeight();
+            offset += findViewById(android.R.id.tabs).getHeight();
         }
 
         if (recyclerView.getVisibility() == View.VISIBLE) {
+            int availableRows = rowsToShow;
             rowsToShow = Math.min(4, rowsToShow);
             boolean shouldShowExtraRow = shouldShowExtraRow(rowsToShow);
+            int height = 0;
             for (int i = 0, childCount = recyclerView.getChildCount();
                     i < childCount && rowsToShow > 0; i++) {
                 View child = recyclerView.getChildAt(i);
@@ -2598,12 +2492,15 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                         child.getLayoutParams()).getSpanIndex() != 0) {
                     continue;
                 }
-                int height = child.getHeight();
+                height = child.getHeight();
                 offset += height;
                 if (shouldShowExtraRow) {
                     offset += height;
                 }
                 rowsToShow--;
+            }
+            if (appTargetsPeekOut() && gridAdapter.getRowCount() > availableRows) {
+                offset += (int) (height * 0.3f);
             }
         } else {
             ViewGroup currentEmptyStateView =
@@ -2716,16 +2613,19 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             adapter.setDirectTargetsEnabled(true);
             adapter.resetDirectTargets();
             addCallerChooserTargets(adapter);
+            int loadedShortcutCount = 0;
+            int addedShortcutCount = 0;
             for (ShortcutLoader.ShortcutResultInfo resultInfo : result.getShortcutsByApp()) {
-                adapter.addServiceResults(
+                loadedShortcutCount += resultInfo.getShortcuts().size();
+                addedShortcutCount += adapter.addServiceResults(
                         resultInfo.getAppTarget(),
                         resultInfo.getShortcuts(),
-                        result.isFromAppPredictor()
-                                ? TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE
-                                : TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER,
+                        /*isShortcutResult = */ true,
                         mDirectShareShortcutInfoCache,
                         mDirectShareAppTargetCache);
             }
+            Log.d(TAG, "loadedShortcutCount: " + loadedShortcutCount
+                    + " addedShortcutCount: " + addedShortcutCount);
             adapter.completeServiceTargetLoading();
         }
 
@@ -2745,7 +2645,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             return;
         }
         int elevatedViewResId = mProfiles.getWorkProfilePresent()
-                ? com.android.internal.R.id.tabs : com.android.internal.R.id.chooser_header;
+                ? android.R.id.tabs : R.id.chooser_header;
         final View elevatedView = mResolverDrawerLayout.findViewById(elevatedViewResId);
         final float defaultElevation = elevatedView.getElevation();
         final float chooserHeaderScrollElevation =
@@ -2793,7 +2693,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                     public void onGlobalLayout() {
                         // Fixes an issue were the accessibility border disappears on list creation.
                         recyclerView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                        final TextView titleView = findViewById(com.android.internal.R.id.title);
+                        final TextView titleView = findViewById(android.R.id.title);
                         if (titleView != null) {
                             titleView.setFocusable(true);
                             titleView.setFocusableInTouchMode(true);
@@ -2819,7 +2719,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     private void doRevealDrawer() {
         mResolverDrawerLayout.getBoundsInWindow(mTmpRect, true);
         int bottom = mTmpRect.bottom;
-        ResolverDrawerLayoutExt.getVisibleBoundsInWindow(mResolverDrawerLayout, mTmpRect);
+        getVisibleAndCollapsedBoundsInWindow(mResolverDrawerLayout, mTmpRect);
         int offset = bottom - mTmpRect.top;
         mResolverDrawerLayout.setTranslationY(offset);
         mResolverDrawerLayout.setVisibility(View.VISIBLE);
@@ -2854,10 +2754,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
      * we instead show the content preview as a regular list item.
      */
     private boolean shouldShowStickyContentPreview() {
-        return shouldShowStickyContentPreviewNoOrientationCheck();
-    }
-
-    private boolean shouldShowStickyContentPreviewNoOrientationCheck() {
         if (isInteractiveSession() || !shouldShowContentPreview()) {
             return false;
         }
@@ -2875,7 +2771,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
      *         user is empty
      */
     protected boolean shouldShowContentPreviewWhenEmpty() {
-        return false;
+        return (mViewModel.getPreviewDataProvider().getPreviewType()
+                        == ContentPreviewType.CONTENT_PREVIEW_PAYLOAD_SELECTION);
     }
 
     /**
@@ -2886,19 +2783,20 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     }
 
     private void updateStickyContentPreview() {
-        if (shouldShowStickyContentPreviewNoOrientationCheck()) {
-            // The sticky content preview is only shown when we show the work and personal tabs.
-            // We don't show it in landscape as otherwise there is no room for scrolling.
-            // If the sticky content preview will be shown at some point with orientation change,
-            // then always preload it to avoid subsequent resizing of the share sheet.
-            ViewGroup contentPreviewContainer =
-                    findViewById(com.android.internal.R.id.content_preview_container);
+        if (shouldShowStickyContentPreview()) {
+            LinearLayout contentPreviewContainer =
+                    findViewById(R.id.content_preview_container);
             if (contentPreviewContainer.getChildCount() == 0) {
                 ViewGroup contentPreviewView = createContentPreviewView(contentPreviewContainer);
                 contentPreviewContainer.addView(contentPreviewView);
+                if (tapToShare() && tapShareNotification()) {
+                    View notification = mTapShareNotificationFactory.get().create();
+                    contentPreviewContainer.addView(notification);
+                }
+                View divider = getLayoutInflater().inflate(
+                        R.layout.preview_divider, contentPreviewContainer, false);
+                contentPreviewContainer.addView(divider);
             }
-        }
-        if (shouldShowStickyContentPreview()) {
             showStickyContentPreview();
         } else {
             hideStickyContentPreview();
@@ -2906,23 +2804,17 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     }
 
     private void showStickyContentPreview() {
-        if (isStickyContentPreviewShowing()) {
-            return;
-        }
-        ViewGroup contentPreviewContainer = findViewById(com.android.internal.R.id.content_preview_container);
+        ViewGroup contentPreviewContainer = findViewById(R.id.content_preview_container);
         contentPreviewContainer.setVisibility(View.VISIBLE);
     }
 
     private boolean isStickyContentPreviewShowing() {
-        ViewGroup contentPreviewContainer = findViewById(com.android.internal.R.id.content_preview_container);
+        ViewGroup contentPreviewContainer = findViewById(R.id.content_preview_container);
         return contentPreviewContainer.getVisibility() == View.VISIBLE;
     }
 
     private void hideStickyContentPreview() {
-        if (!isStickyContentPreviewShowing()) {
-            return;
-        }
-        ViewGroup contentPreviewContainer = findViewById(com.android.internal.R.id.content_preview_container);
+        ViewGroup contentPreviewContainer = findViewById(R.id.content_preview_container);
         contentPreviewContainer.setVisibility(View.GONE);
     }
 
@@ -2931,7 +2823,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     }
 
     protected void onProfileTabSelected(int currentPage) {
-        setupViewVisibilities();
         maybeLogProfileChange();
         if (mProfiles.getWorkProfilePresent()) {
             // The device policy logger is only concerned with sessions that include a work profile.
@@ -2951,9 +2842,22 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         }
     }
 
+    private boolean shouldUseDesktopUi() {
+        return desktopUi() && !isInteractiveSession() && isDesktopEnvironment();
+    }
+
     private boolean isInteractiveSession() {
         return interactiveChooser() && mRequest.getInteractiveSessionCallback() != null
                 && !mIsLaunchedAsTaskRoot;
+    }
+
+    private boolean isDesktopEnvironment() {
+        Configuration config = getResources().getConfiguration();
+        WindowConfiguration winConfig = config == null
+                ? null
+                : config.windowConfiguration;
+        return winConfig != null
+                && winConfig.getWindowingMode() == WindowConfiguration.WINDOWING_MODE_FREEFORM;
     }
 
     private boolean isWindowEnterAnimationDisabled() {
@@ -2963,21 +2867,13 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     protected WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
         mSystemWindowInsets = insets.getInsets(WindowInsets.Type.systemBars());
+        mDrawerUiModeController.applyInsets(mChooserMultiProfilePagerAdapter, mSystemWindowInsets);
         mChooserMultiProfilePagerAdapter
                 .setEmptyStateBottomOffset(mSystemWindowInsets.bottom);
 
-        mResolverDrawerLayout.setPadding(
-                mSystemWindowInsets.left,
-                mSystemWindowInsets.top,
-                mSystemWindowInsets.right,
-                0);
         if (interactiveChooser()) {
             mResolverDrawerLayout.setMaxCollapsedHeight(mSystemWindowInsets.bottom);
         }
-
-        // Need extra padding so the list can fully scroll up
-        // To accommodate for window insets
-        applyFooterView(mSystemWindowInsets.bottom);
 
         if (mResolverDrawerLayout != null) {
             mResolverDrawerLayout.requestLayout();
@@ -3012,6 +2908,20 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     protected void maybeLogProfileChange() {
         getEventLog().logSharesheetProfileChanged();
+    }
+
+    private void dismissDrawerAndFinish() {
+        if (isInteractiveSession() && mResolverDrawerLayout != null) {
+            disableActivityCloseAnimation();
+            mResolverDrawerLayout.setEnabled(false);
+            mResolverDrawerLayout.dismiss();
+        } else {
+            finish();
+        }
+    }
+
+    private void disableActivityCloseAnimation() {
+        overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, -1, -1);
     }
 
     private static class ProfileRecord {

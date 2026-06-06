@@ -6,72 +6,29 @@ container: "system"
 # bug: "Feature_Bug_#" or "<none>"
 
 flag {
-  name: "refine_system_actions"
+  name: "desktop_ui"
   namespace: "intentresolver"
-  description: "This flag enables sending system actions to the caller refinement flow"
-  bug: "331206205"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+  description: "Enable desktop UI for Chooser."
+  bug: "453752027"
 }
 
 flag {
-  name: "target_hover_and_keyboard_focus_states"
+  name: "tap_share_notification"
   namespace: "intentresolver"
-  description: "Adopt Launcher pointer hover and keyboard novigation focus effects for targets."
-  bug: "295175912"
+  description: "Whether to show Tap-to-Share education notification."
+  bug: "461778971"
 }
 
 flag {
-  name: "synchronous_drawer_offset_calculation"
+  name: "include_link_sticky_checkbox"
   namespace: "intentresolver"
-  description: "Calculate drawer offset synchronously"
-  bug: "401566089"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+  description: "Enable sticky value for include link checkbox in share sheet."
+  bug: "459772076"
 }
 
 flag {
-  name: "shareousel_scroll_offscreen_selections"
+  name: "app_targets_peek_out"
   namespace: "intentresolver"
-  description: "Whether to scroll items onscreen when they are partially offscreen and selected/unselected."
-  bug: "351883537"
-}
-
-flag {
-  name: "shareousel_selection_shrink"
-  namespace: "intentresolver"
-  description: "Whether to shrink Shareousel items when they are selected."
-  bug: "361792274"
-}
-
-flag {
-  name: "launch_editor_as_current_user"
-  namespace: "intentresolver"
-  description: "Launch the image editor as the current user instead of always-personal"
-  bug: "407991863"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "limit_target_data_loading_threads"
-  namespace: "intentresolver"
-  description: "Limit the number of background threads (currently 4) that can be used to load per-target resources"
-  bug: "420992996"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "use_single_row_for_shortcuts"
-  namespace: "intentresolver"
-  description: "Do not use the two-row group view for shortcuts"
-  bug: "438002780"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+  description: "Let all app targets row peek out to have more visibility"
+  bug: "502533282"
 }

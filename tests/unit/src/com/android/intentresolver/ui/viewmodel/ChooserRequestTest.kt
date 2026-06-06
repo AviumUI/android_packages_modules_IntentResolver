@@ -28,11 +28,9 @@ import android.content.Intent.EXTRA_REFERRER
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.EXTRA_TITLE
 import android.net.Uri
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
+import android.os.Bundle
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.core.net.toUri
-import androidx.core.os.bundleOf
 import com.android.intentresolver.ContentTypeHint
 import com.android.intentresolver.data.model.ChooserRequest
 import com.android.intentresolver.shared.model.ActivityModel
@@ -40,7 +38,6 @@ import com.android.intentresolver.validation.Importance
 import com.android.intentresolver.validation.Invalid
 import com.android.intentresolver.validation.NoValue
 import com.android.intentresolver.validation.Valid
-import com.android.systemui.shared.Flags
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -81,7 +78,7 @@ class ChooserRequestTest {
     fun referrerFillIn() {
         val referrer = Uri.parse("android-app://example.com")
         val model = createActivityModel(targetIntent = Intent(ACTION_SEND), referrer)
-        model.intent.putExtras(bundleOf(EXTRA_REFERRER to referrer))
+        model.intent.putExtras(Bundle().apply { putParcelable(EXTRA_REFERRER, referrer) })
 
         val result = readChooserRequest(model)
 
@@ -96,7 +93,8 @@ class ChooserRequestTest {
     @Test
     fun referrerPackage_isNullWithNonAppReferrer() {
         val referrer = Uri.parse("http://example.com")
-        val intent = Intent().putExtras(bundleOf(EXTRA_INTENT to Intent(ACTION_SEND)))
+        val intent =
+            Intent().putExtras(Bundle().apply { putParcelable(EXTRA_INTENT, Intent(ACTION_SEND)) })
 
         val model = createActivityModel(targetIntent = intent, referrer = referrer)
 
@@ -113,7 +111,7 @@ class ChooserRequestTest {
         val referrer = Uri.parse("android-app://example.com")
         val model = createActivityModel(targetIntent = Intent(ACTION_SEND), referrer)
 
-        model.intent.putExtras(bundleOf(EXTRA_REFERRER to referrer))
+        model.intent.putExtras(Bundle().apply { putParcelable(EXTRA_REFERRER, referrer) })
 
         val result = readChooserRequest(model)
 
@@ -139,7 +137,8 @@ class ChooserRequestTest {
 
     @Test
     fun testRequest_withOnlyRequiredValues() {
-        val intent = Intent().putExtras(bundleOf(EXTRA_INTENT to Intent(ACTION_SEND)))
+        val intent =
+            Intent().putExtras(Bundle().apply { putParcelable(EXTRA_INTENT, Intent(ACTION_SEND)) })
         val model = createActivityModel(targetIntent = intent)
 
         val result = readChooserRequest(model)
@@ -274,44 +273,30 @@ class ChooserRequestTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_SCREENSHOT_CONTEXT_URL)
-    fun testCallerAllowsTextToggle_flagOff() {
-        val intent = Intent().putExtras(bundleOf(EXTRA_INTENT to Intent(ACTION_SEND)))
+    fun testCallerAllowsTextToggle_sysuiPackage_returnsTrue() {
+        val intent =
+            Intent().putExtras(Bundle().apply { putParcelable(EXTRA_INTENT, Intent(ACTION_SEND)) })
         val model =
             createActivityModel(targetIntent = intent, launchedFromPackage = "com.android.systemui")
         val result = readChooserRequest(model)
 
         assertThat(result).isInstanceOf(Valid::class.java)
-        result as Valid<ChooserRequest>
+        val value = (result as Valid<ChooserRequest>).value
 
-        assertThat(result.value.callerAllowsTextToggle).isFalse()
+        assertThat(value.callerAllowsTextToggle).isTrue()
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SCREENSHOT_CONTEXT_URL)
-    fun testCallerAllowsTextToggle_sysuiPackage() {
-        val intent = Intent().putExtras(bundleOf(EXTRA_INTENT to Intent(ACTION_SEND)))
-        val model =
-            createActivityModel(targetIntent = intent, launchedFromPackage = "com.android.systemui")
-        val result = readChooserRequest(model)
-
-        assertThat(result).isInstanceOf(Valid::class.java)
-        result as Valid<ChooserRequest>
-
-        assertThat(result.value.callerAllowsTextToggle).isTrue()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_SCREENSHOT_CONTEXT_URL)
-    fun testCallerAllowsTextToggle_otherPackage() {
-        val intent = Intent().putExtras(bundleOf(EXTRA_INTENT to Intent(ACTION_SEND)))
+    fun testCallerAllowsTextToggle_otherPackage_returnsFalse() {
+        val intent =
+            Intent().putExtras(Bundle().apply { putParcelable(EXTRA_INTENT, Intent(ACTION_SEND)) })
         val model =
             createActivityModel(targetIntent = intent, launchedFromPackage = "com.hello.world")
         val result = readChooserRequest(model)
 
         assertThat(result).isInstanceOf(Valid::class.java)
-        result as Valid<ChooserRequest>
+        val value = (result as Valid<ChooserRequest>).value
 
-        assertThat(result.value.callerAllowsTextToggle).isFalse()
+        assertThat(value.callerAllowsTextToggle).isFalse()
     }
 }

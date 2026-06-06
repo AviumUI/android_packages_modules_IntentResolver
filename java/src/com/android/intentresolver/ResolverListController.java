@@ -25,6 +25,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -55,30 +56,27 @@ public class ResolverListController {
 
     // Needed for sorting resolvers.
     private final Intent mTargetIntent;
-    private final String mReferrerPackage;
 
     private static final String TAG = "ResolverListController";
     private static final boolean DEBUG = false;
-    private final UserHandle mQueryIntentsAsUser;
+    private final boolean mShouldGetActivityMetadata;
 
-    private AbstractResolverComparator mResolverComparator;
+    private final AbstractResolverComparator mResolverComparator;
     private boolean isComputed = false;
 
     public ResolverListController(
             Context context,
             PackageManager pm,
             Intent targetIntent,
-            String referrerPackage,
             int launchedFromUid,
             AbstractResolverComparator resolverComparator,
-            UserHandle queryIntentsAsUser) {
+            boolean shouldGetActivityMetadata) {
         mContext = context;
         mpm = pm;
         mLaunchedFromUid = launchedFromUid;
         mTargetIntent = targetIntent;
-        mReferrerPackage = referrerPackage;
         mResolverComparator = resolverComparator;
-        mQueryIntentsAsUser = queryIntentsAsUser;
+        mShouldGetActivityMetadata = shouldGetActivityMetadata;
     }
 
     @VisibleForTesting
@@ -103,28 +101,27 @@ public class ResolverListController {
      */
     public List<ResolvedComponentInfo> getResolversForIntentAsUser(
             boolean shouldGetResolvedFilter,
-            boolean shouldGetActivityMetadata,
-            boolean shouldGetOnlyDefaultActivities,
             List<Intent> intents,
             UserHandle userHandle) {
-        int baseFlags = (shouldGetOnlyDefaultActivities ? PackageManager.MATCH_DEFAULT_ONLY : 0)
+        ResolveInfoFlags baseFlags = ResolveInfoFlags.of(
+                PackageManager.MATCH_DEFAULT_ONLY
                 | PackageManager.MATCH_DIRECT_BOOT_AWARE
                 | PackageManager.MATCH_DIRECT_BOOT_UNAWARE
                 | (shouldGetResolvedFilter ? PackageManager.GET_RESOLVED_FILTER : 0)
-                | (shouldGetActivityMetadata ? PackageManager.GET_META_DATA : 0)
-                | PackageManager.MATCH_CLONE_PROFILE;
+                | (mShouldGetActivityMetadata ? PackageManager.GET_META_DATA : 0)
+                | PackageManager.MATCH_CLONE_PROFILE_LONG);
         return getResolversForIntentAsUserInternal(intents, userHandle, baseFlags);
     }
 
     private List<ResolvedComponentInfo> getResolversForIntentAsUserInternal(
-            List<Intent> intents, UserHandle userHandle, int baseFlags) {
+            List<Intent> intents, UserHandle userHandle, ResolveInfoFlags baseFlags) {
         List<ResolvedComponentInfo> resolvedComponents = null;
         for (int i = 0, N = intents.size(); i < N; i++) {
             Intent intent = intents.get(i);
-            int flags = baseFlags;
+            ResolveInfoFlags flags = baseFlags;
             if (intent.isWebIntent()
                         || (intent.getFlags() & Intent.FLAG_ACTIVITY_MATCH_EXTERNAL) != 0) {
-                flags |= PackageManager.MATCH_INSTANT;
+                flags = ResolveInfoFlags.of(flags.getValue() | PackageManager.MATCH_INSTANT);
             }
             // Because of AIDL bug, queryIntentActivitiesAsUser can't accept subclasses of Intent.
             intent = (intent.getClass() == Intent.class) ? intent : new Intent(
@@ -257,6 +254,11 @@ public class ResolverListController {
 
     @WorkerThread
     public void sort(List<ResolvedComponentInfo> inputList) {
+        sortInternal(inputList);
+    }
+
+    @WorkerThread
+    private void sortInternal(List<ResolvedComponentInfo> inputList) {
         try {
             long beforeRank = System.currentTimeMillis();
             if (!isComputed) {
@@ -274,14 +276,14 @@ public class ResolverListController {
     }
 
     @WorkerThread
-    public void topK(List<ResolvedComponentInfo> inputList, int k) {
+    public final void topK(List<ResolvedComponentInfo> inputList, int k) {
         if (inputList == null || inputList.isEmpty() || k <= 0) {
             return;
         }
         if (inputList.size() <= k) {
             // Fall into normal sort when number of ranked elements
             // needed is not smaller than size of input list.
-            sort(inputList);
+            sortInternal(inputList);
             return;
         }
         try {
@@ -366,5 +368,10 @@ public class ResolverListController {
 
     public void destroy() {
         mResolverComparator.destroy();
+    }
+
+    /** Customize the launching intent for the target. */
+    public Intent getReplacementIntent(ActivityInfo aInfo, Intent defIntent) {
+        return defIntent;
     }
 }

@@ -17,6 +17,7 @@
 package com.android.intentresolver.contentpreview
 
 import android.content.Intent
+import android.content.res.Resources
 import android.net.Uri
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -56,13 +57,14 @@ class ChooserContentPreviewUiTest {
 
             override fun getModifyShareAction(): ActionRow.Action? = null
 
-            override fun getExcludeSharedTextAction(): Consumer<Boolean> = Consumer<Boolean> {}
+            override fun getIncludeSharedTextAction(): Consumer<Boolean> = Consumer<Boolean> {}
         }
     private val transitionCallback = mock<ImagePreviewView.TransitionElementStatusCallback>()
     @get:Rule val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     private fun createContentPreviewUi(action: String, sharedText: CharSequence? = null) =
         ChooserContentPreviewUi(
+            mock<Resources>(),
             testScope,
             previewData,
             ChooserRequest(
@@ -77,6 +79,7 @@ class ChooserContentPreviewUiTest {
             headlineGenerator,
             ContentTypeHint.NONE,
             testMetadataText,
+            /* isTextIncluded=*/ true,
         )
 
     @Test

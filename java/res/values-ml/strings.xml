@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"ടെക്‌സ്റ്റ് പകർത്തുക"</string>
     <string name="copy_link" msgid="3822142723771306592">"ലിങ്ക് പകർത്തുക"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"ഡിസ്‌മിസ് ചെയ്യുക"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"തൽക്ഷണം പങ്കിടാൻ ടാപ്പ് ചെയ്യുക"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"രണ്ട് ഫോണുകളും തിളങ്ങുന്നത് വരെ അവയുടെ മുകൾഭാഗം ഓവർലാപ്പ് ചെയ്യുക. &lt;a href=&gt;ഇത് എങ്ങനെയാണ് പ്രവർത്തിക്കുന്നത്&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"അടയ്ക്കുക"</string>
 </resources>

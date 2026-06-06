@@ -18,6 +18,8 @@ package com.android.intentresolver.emptystate;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+
+import com.android.intentresolver.R;
 import android.widget.TextView;
 
 import java.util.Optional;
@@ -44,19 +46,19 @@ public class EmptyStateUiHelper {
             Supplier<Optional<Integer>> containerBottomPaddingOverrideSupplier) {
         mContainerBottomPaddingOverrideSupplier = containerBottomPaddingOverrideSupplier;
         mEmptyStateView =
-                rootView.requireViewById(com.android.internal.R.id.resolver_empty_state);
+                rootView.requireViewById(R.id.resolver_empty_state);
         mListView = rootView.requireViewById(listViewResourceId);
         mEmptyStateContainerView = mEmptyStateView.requireViewById(
-                com.android.internal.R.id.resolver_empty_state_container);
+                R.id.resolver_empty_state_container);
         mEmptyStateTitleView = mEmptyStateView.requireViewById(
-                com.android.internal.R.id.resolver_empty_state_title);
+                R.id.resolver_empty_state_title);
         mEmptyStateSubtitleView = mEmptyStateView.requireViewById(
-                com.android.internal.R.id.resolver_empty_state_subtitle);
+                R.id.resolver_empty_state_subtitle);
         mEmptyStateButtonView = mEmptyStateView.requireViewById(
-                com.android.internal.R.id.resolver_empty_state_button);
+                R.id.resolver_empty_state_button);
         mEmptyStateProgressView = mEmptyStateView.requireViewById(
-                com.android.internal.R.id.resolver_empty_state_progress);
-        mEmptyStateEmptyView = mEmptyStateView.requireViewById(com.android.internal.R.id.empty);
+                R.id.resolver_empty_state_progress);
+        mEmptyStateEmptyView = mEmptyStateView.requireViewById(android.R.id.empty);
     }
 
     /**

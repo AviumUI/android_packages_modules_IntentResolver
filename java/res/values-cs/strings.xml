@@ -36,7 +36,7 @@
     <string name="whichSendToApplication" msgid="2724450540348806267">"Odeslat pomocí aplikace"</string>
     <string name="whichSendToApplicationNamed" msgid="1996548940365954543">"Odeslat pomocí aplikace <xliff:g id="APP">%1$s</xliff:g>"</string>
     <string name="whichSendToApplicationLabel" msgid="6909037198280591110">"Odeslat"</string>
-    <string name="whichHomeApplication" msgid="8797832422254564739">"Výběr aplikace na plochu"</string>
+    <string name="whichHomeApplication" msgid="8797832422254564739">"Výběr vstupní aplikace"</string>
     <string name="whichHomeApplicationNamed" msgid="3943122502791761387">"Použít aplikaci <xliff:g id="APP">%1$s</xliff:g> jako plochu"</string>
     <string name="whichHomeApplicationLabel" msgid="2066319585322981524">"Vyfotit"</string>
     <string name="whichImageCaptureApplication" msgid="7830965894804399333">"Vyfotit pomocí aplikace"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"Kopírovat text"</string>
     <string name="copy_link" msgid="3822142723771306592">"Kopírovat odkaz"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Zavřít"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"Okamžité sdílení klepnutím"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Překryjte horní části obou telefonů, dokud nezačnou zářit. &lt;a href=&gt;Jak to funguje&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Zavřít"</string>
 </resources>

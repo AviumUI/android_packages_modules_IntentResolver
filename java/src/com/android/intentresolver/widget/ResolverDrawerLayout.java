@@ -20,6 +20,8 @@ package com.android.intentresolver.widget;
 import static android.content.res.Resources.ID_NULL;
 import static android.service.chooser.Flags.interactiveChooser;
 
+import static com.android.intentresolver.Flags.desktopUi;
+
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
@@ -57,6 +59,7 @@ import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 
 public class ResolverDrawerLayout extends ViewGroup {
     private static final String TAG = "ResolverDrawerLayout";
+    private static final int NOT_SET = -1;
     private MetricsLogger mMetricsLogger;
 
     /**
@@ -233,6 +236,13 @@ public class ResolverDrawerLayout extends ViewGroup {
 
     private boolean isCollapsed() {
         return mCollapseOffset == mCollapsibleHeight;
+    }
+
+    /**
+     * @return The drawer's top coordinate when it is collapsed.
+     */
+    public int getCollapsedTop() {
+        return calculateDrawerTop(getHeight(), mHeightUsed, mCollapsibleHeight);
     }
 
     public void setShowAtTop(boolean showOnTop) {
@@ -606,15 +616,14 @@ public class ResolverDrawerLayout extends ViewGroup {
                     if (getShowAtTop()) {
                         if (isDismissable() && yvel < 0) {
                             abortAnimation();
-                            dismiss();
+                            postOnDismissed();
                         } else {
                             smoothScrollTo(yvel < 0 ? 0 : mCollapsibleHeight, yvel);
                         }
                     } else {
                         if (isDismissable()
                                 && yvel > 0 && mCollapseOffset > mCollapsibleHeight) {
-                            smoothScrollTo(mHeightUsed, yvel);
-                            mDismissOnScrollerFinished = true;
+                            dismiss(yvel);
                         } else {
                             scrollNestedScrollableChildBackToTop();
                             smoothScrollTo(yvel < 0 ? 0 : mCollapsibleHeight, yvel);
@@ -673,7 +682,24 @@ public class ResolverDrawerLayout extends ViewGroup {
         mVelocityTracker.clear();
     }
 
-    private void dismiss() {
+    /**
+     * Starts the drawer slide-out animation. The on dismissed listener, if set, will be called when
+     * the animation is complete.
+     * @see #setOnDismissedListener
+     */
+    public void dismiss() {
+        dismiss(0f);
+    }
+
+    private void dismiss(float velocityY) {
+        boolean isScrolling = smoothScrollTo(mHeightUsed, velocityY, 200);
+        mDismissOnScrollerFinished = true;
+        if (!isScrolling) {
+            postOnDismissed();
+        }
+    }
+
+    private void postOnDismissed() {
         mRunOnDismissedListener = new RunOnDismissedListener();
         post(mRunOnDismissedListener);
     }
@@ -687,7 +713,7 @@ public class ResolverDrawerLayout extends ViewGroup {
             if (keepGoing) {
                 postInvalidateOnAnimation();
             } else if (mDismissOnScrollerFinished && mOnDismissedListener != null) {
-                dismiss();
+                postOnDismissed();
             }
         }
     }
@@ -790,32 +816,43 @@ public class ResolverDrawerLayout extends ViewGroup {
         }
     }
 
-    private void smoothScrollTo(int yOffset, float velocity) {
+    private boolean smoothScrollTo(int yOffset, float velocity) {
+        return smoothScrollTo(yOffset, velocity, NOT_SET);
+    }
+
+    private boolean smoothScrollTo(int yOffset, float velocity, int durationMs) {
         abortAnimation();
         final int sy = (int) mCollapseOffset;
         int dy = yOffset - sy;
         if (dy == 0) {
-            return;
+            return false;
         }
 
+        if (durationMs == NOT_SET) {
+            durationMs = computeScrollDurationMs(dy, velocity);
+        }
+
+        mScroller.startScroll(0, sy, 0, dy, durationMs);
+        postInvalidateOnAnimation();
+        return true;
+    }
+
+    private int computeScrollDurationMs(int dy, float velocity) {
         final int height = getHeight();
         final int halfHeight = height / 2;
-        final float distanceRatio = Math.min(1f, 1.0f * Math.abs(dy) / height);
+        final float distanceRatio = Math.min(1f, ((float) Math.abs(dy)) / height);
         final float distance = halfHeight + halfHeight *
                 distanceInfluenceForSnapDuration(distanceRatio);
-
-        int duration = 0;
         velocity = Math.abs(velocity);
+        int durationMs = 0;
         if (velocity > 0) {
-            duration = 4 * Math.round(1000 * Math.abs(distance / velocity));
+            durationMs = 4 * Math.round(1000 * Math.abs(distance / velocity));
         } else {
             final float pageDelta = (float) Math.abs(dy) / height;
-            duration = (int) ((pageDelta + 1) * 100);
+            durationMs = (int) ((pageDelta + 1) * 100);
         }
-        duration = Math.min(duration, 300);
-
-        mScroller.startScroll(0, sy, 0, dy, duration);
-        postInvalidateOnAnimation();
+        durationMs = Math.min(durationMs, 300);
+        return durationMs;
     }
 
     private float distanceInfluenceForSnapDuration(float f) {
@@ -995,15 +1032,14 @@ public class ResolverDrawerLayout extends ViewGroup {
             if (getShowAtTop()) {
                 if (isDismissable() && velocityY > 0) {
                     abortAnimation();
-                    dismiss();
+                    postOnDismissed();
                 } else {
                     smoothScrollTo(velocityY < 0 ? mCollapsibleHeight : 0, velocityY);
                 }
             } else {
                 if (isDismissable()
                         && velocityY < 0 && mCollapseOffset > mCollapsibleHeight) {
-                    smoothScrollTo(mHeightUsed, velocityY);
-                    mDismissOnScrollerFinished = true;
+                    dismiss(velocityY);
                 } else {
                     smoothScrollTo(velocityY > 0 ? 0 : mCollapsibleHeight, velocityY);
                 }
@@ -1039,7 +1075,7 @@ public class ResolverDrawerLayout extends ViewGroup {
         switch (action) {
             case AccessibilityNodeInfo.ACTION_SCROLL_FORWARD:
             case AccessibilityNodeInfo.ACTION_EXPAND:
-            case com.android.internal.R.id.accessibilityActionScrollDown:
+            case android.R.id.accessibilityActionScrollDown:
                 if (mCollapseOffset != 0) {
                     smoothScrollTo(0, 0);
                     return true;
@@ -1053,8 +1089,7 @@ public class ResolverDrawerLayout extends ViewGroup {
                 break;
             case AccessibilityNodeInfo.ACTION_DISMISS:
                 if ((mCollapseOffset < mHeightUsed) && isDismissable()) {
-                    smoothScrollTo(mHeightUsed, 0);
-                    mDismissOnScrollerFinished = true;
+                    dismiss();
                     return true;
                 }
                 break;
@@ -1192,7 +1227,12 @@ public class ResolverDrawerLayout extends ViewGroup {
 
         mHeightUsed = heightUsed;
 
-        setMeasuredDimension(sourceWidth, heightSize);
+        int measuredHeight = heightSize;
+        if (desktopUi() && MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.AT_MOST) {
+            measuredHeight =
+                    Math.min(mHeightUsed + getPaddingTop() + getPaddingBottom(), heightSize);
+        }
+        setMeasuredDimension(sourceWidth, measuredHeight);
     }
 
     private int updateCollapsibleHeight() {
@@ -1254,7 +1294,10 @@ public class ResolverDrawerLayout extends ViewGroup {
     }
 
     private void onLayoutInternal() {
-        final boolean isCollapsed = isCollapsed();
+        // It is possible for the drawer to be both collapsed and expanded. This happens
+        // when the mCollapsibleHeight is 0, e.g., when it has not been set yet.
+        // In this case, we bias toward the collapsed state, except when mOpenOnLayout is true.
+        final boolean isCollapsed = isCollapsed() && !(isExpanded() && mOpenOnLayout);
         int oldCollapsibleHeight = updateCollapsibleHeight();
         if (interactiveChooser()) {
             if (!isDragging() && oldCollapsibleHeight != mCollapsibleHeight) {
@@ -1386,14 +1429,17 @@ public class ResolverDrawerLayout extends ViewGroup {
     @Override
     protected Parcelable onSaveInstanceState() {
         final SavedState ss = new SavedState(super.onSaveInstanceState());
-        ss.open = mCollapsibleHeight > 0 && mCollapseOffset == 0;
+        ss.open = mCollapsibleHeight > 0 && isExpanded();
         ss.mCollapsibleHeightReserved = mCollapsibleHeightReserved;
         return ss;
     }
 
     @Override
     protected void onRestoreInstanceState(Parcelable state) {
-        final SavedState ss = (SavedState) state;
+        if (!(state instanceof SavedState ss)) {
+            super.onRestoreInstanceState(state);
+            return;
+        }
         super.onRestoreInstanceState(ss.getSuperState());
         mOpenOnLayout = ss.open;
         mCollapsibleHeightReserved = ss.mCollapsibleHeightReserved;
@@ -1558,8 +1604,7 @@ public class ResolverDrawerLayout extends ViewGroup {
                 } else {
                     if (drawer.isDismissable()
                             && drawer.mCollapseOffset > drawer.mCollapsibleHeight) {
-                        drawer.smoothScrollTo(drawer.mHeightUsed, velocityY);
-                        drawer.mDismissOnScrollerFinished = true;
+                        drawer.dismiss(velocityY);
                     } else {
                         drawer.smoothScrollTo(drawer.mCollapsibleHeight, velocityY);
                     }
@@ -1585,7 +1630,7 @@ public class ResolverDrawerLayout extends ViewGroup {
                 if (drawer.getShowAtTop()) {
                     if (drawer.isDismissable() && velocityY > 0) {
                         drawer.abortAnimation();
-                        drawer.dismiss();
+                        drawer.postOnDismissed();
                     } else {
                         drawer.smoothScrollTo(
                                 velocityY < 0 ? drawer.mCollapsibleHeight : 0, velocityY);
@@ -1594,8 +1639,7 @@ public class ResolverDrawerLayout extends ViewGroup {
                     if (drawer.isDismissable()
                             && velocityY < 0
                             && drawer.mCollapseOffset > drawer.mCollapsibleHeight) {
-                        drawer.smoothScrollTo(drawer.mHeightUsed, velocityY);
-                        drawer.mDismissOnScrollerFinished = true;
+                        drawer.dismiss(velocityY);
                     } else {
                         drawer.smoothScrollTo(
                                 velocityY > 0 ? 0 : drawer.mCollapsibleHeight, velocityY);

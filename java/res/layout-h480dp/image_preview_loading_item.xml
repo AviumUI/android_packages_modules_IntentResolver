@@ -16,7 +16,6 @@
 
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     android:layout_width="@dimen/chooser_preview_image_width"
     android:layout_height="@dimen/chooser_preview_image_height_tall">
 
@@ -26,7 +25,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:indeterminate="true"
-        android:indeterminateTint="@androidprv:color/materialColorPrimary"
+        android:indeterminateTint="@color/materialColorPrimary"
         android:indeterminateTintMode="src_in" />
 
 </FrameLayout>

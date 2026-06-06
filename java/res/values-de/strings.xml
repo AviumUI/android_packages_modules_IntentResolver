@@ -57,7 +57,7 @@
     <string name="more_files" msgid="1043875756612339842">"{count,plural, =1{+ # weitere Datei}other{+ # weitere Dateien}}"</string>
     <string name="sharing_text" msgid="8137537443603304062">"Text wird geteilt"</string>
     <string name="sharing_link" msgid="2307694372813942916">"Link wird geteilt"</string>
-    <string name="sharing_images" msgid="5251443722186962006">"{count,plural, =1{Bild wird geteilt}other{# Bilder werden geteilt}}"</string>
+    <string name="sharing_images" msgid="5251443722186962006">"{count,plural, =1{Bild teilen}other{# Bilder teilen}}"</string>
     <string name="sharing_videos" msgid="3583423190182877434">"{count,plural, =1{Video wird geteilt}other{# Videos werden geteilt}}"</string>
     <string name="sharing_files" msgid="1275646542246028823">"{count,plural, =1{# Datei wird freigegeben}other{# Dateien werden freigegeben}}"</string>
     <string name="select_items_to_share" msgid="1026071777275022579">"Elemente zum Teilen auswählen"</string>
@@ -107,11 +107,14 @@
     <string name="selectable_image" msgid="3157858923437182271">"Auswählbares Bild"</string>
     <string name="selectable_video" msgid="1271768647699300826">"Auswählbares Video"</string>
     <string name="selectable_item" msgid="7557320816744205280">"Auswählbares Element"</string>
-    <string name="role_description_button" msgid="4537198530568333649">"Schaltfläche"</string>
+    <string name="role_description_button" msgid="4537198530568333649">"Button"</string>
     <string name="shortcut_group_a11y_title" msgid="3097624986281770746">"„Direct Share“-Ziele"</string>
     <string name="suggested_apps_group_a11y_title" msgid="2394561651436551139">"App-Vorschläge"</string>
     <string name="all_apps_group_a11y_title" msgid="2646382370571120047">"App-Liste"</string>
     <string name="copy_text" msgid="1341801611046464360">"Text kopieren"</string>
     <string name="copy_link" msgid="3822142723771306592">"Link kopieren"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Schließen"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"Zum sofortigen Teilen tippen"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Lege das obere Ende beider Smartphones übereinander, bis die Displays leuchten. &lt;a href=&gt;Funktionsweise&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Schließen"</string>
 </resources>

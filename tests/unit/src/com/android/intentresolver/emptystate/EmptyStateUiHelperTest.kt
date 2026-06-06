@@ -22,6 +22,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.intentresolver.R
 import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import java.util.function.Supplier
@@ -61,24 +62,24 @@ class EmptyStateUiHelperTest {
                 rootContainer,
                 true
             )
-        mainListView = rootContainer.requireViewById(com.android.internal.R.id.resolver_list)
+        mainListView = rootContainer.requireViewById(R.id.resolver_list)
         emptyStateRootView =
-            rootContainer.requireViewById(com.android.internal.R.id.resolver_empty_state)
+            rootContainer.requireViewById(R.id.resolver_empty_state)
         emptyStateTitleView =
-            rootContainer.requireViewById(com.android.internal.R.id.resolver_empty_state_title)
+            rootContainer.requireViewById(R.id.resolver_empty_state_title)
         emptyStateSubtitleView =
-            rootContainer.requireViewById(com.android.internal.R.id.resolver_empty_state_subtitle)
+            rootContainer.requireViewById(R.id.resolver_empty_state_subtitle)
         emptyStateButtonView =
-            rootContainer.requireViewById(com.android.internal.R.id.resolver_empty_state_button)
+            rootContainer.requireViewById(R.id.resolver_empty_state_button)
         emptyStateProgressView =
-            rootContainer.requireViewById(com.android.internal.R.id.resolver_empty_state_progress)
-        emptyStateDefaultTextView = rootContainer.requireViewById(com.android.internal.R.id.empty)
+            rootContainer.requireViewById(R.id.resolver_empty_state_progress)
+        emptyStateDefaultTextView = rootContainer.requireViewById(android.R.id.empty)
         emptyStateContainerView =
-            rootContainer.requireViewById(com.android.internal.R.id.resolver_empty_state_container)
+            rootContainer.requireViewById(R.id.resolver_empty_state_container)
         emptyStateUiHelper =
             EmptyStateUiHelper(
                 rootContainer,
-                com.android.internal.R.id.resolver_list,
+                R.id.resolver_list,
                 containerPaddingSupplier
             )
     }

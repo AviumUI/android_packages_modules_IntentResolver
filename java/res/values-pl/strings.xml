@@ -55,9 +55,9 @@
     <string name="screenshot_edit" msgid="3857183660047569146">"Edytuj"</string>
     <string name="other_files" msgid="4501185823517473875">"{count,plural, =1{i jeszcze # plik}few{i jeszcze # pliki}many{i jeszcze # plików}other{i jeszcze # pliku}}"</string>
     <string name="more_files" msgid="1043875756612339842">"{count,plural, =1{I jeszcze # plik}few{I jeszcze # pliki}many{I jeszcze # plików}other{I jeszcze # pliku}}"</string>
-    <string name="sharing_text" msgid="8137537443603304062">"Udostępnianie tekstu"</string>
+    <string name="sharing_text" msgid="8137537443603304062">"Tekst do udostępnienia"</string>
     <string name="sharing_link" msgid="2307694372813942916">"Udostępnianie linku"</string>
-    <string name="sharing_images" msgid="5251443722186962006">"{count,plural, =1{Udostępniam obraz}few{Udostępniam # obrazy}many{Udostępniam # obrazów}other{Udostępniam # obrazu}}"</string>
+    <string name="sharing_images" msgid="5251443722186962006">"{count,plural, =1{Udostępnianie obrazu}few{Udostępnianie # obrazów}many{Udostępnianie # obrazów}other{Udostępnianie # obrazu}}"</string>
     <string name="sharing_videos" msgid="3583423190182877434">"{count,plural, =1{Udostępnianie filmu}few{Udostępnianie # filmów}many{Udostępnianie # filmów}other{Udostępnianie # filmu}}"</string>
     <string name="sharing_files" msgid="1275646542246028823">"{count,plural, =1{Udostępnianie # pliku}few{Udostępnianie # plików}many{Udostępnianie # plików}other{Udostępnianie # pliku}}"</string>
     <string name="select_items_to_share" msgid="1026071777275022579">"Wybierz elementy do udostępnienia"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"Skopiuj tekst"</string>
     <string name="copy_link" msgid="3822142723771306592">"Skopiuj link"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Zamknij"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"Błyskawicznie udostępnij zbliżeniowo"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Zbliż do siebie górne krawędzie telefonów, aż zaczną świecić. &lt;a href=&gt;Jak to działa&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Zamknij"</string>
 </resources>

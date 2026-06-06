@@ -118,7 +118,7 @@ class FileContentPreviewUi extends ContentPreviewUi {
         }
 
         final ActionRow actionRow =
-                mContentPreview.findViewById(com.android.internal.R.id.chooser_action_row);
+                mContentPreview.findViewById(R.id.chooser_action_row);
         List<ActionRow.Action> actions = mActionFactory.createCustomActions();
         actionRow.setActions(actions);
 

@@ -19,8 +19,6 @@
 <!-- Layout Option: File preview, icon, filename, copy-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
-    android:id="@androidprv:id/content_preview_file_area"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -35,7 +33,7 @@
         android:minHeight="@dimen/chooser_content_view_min_height"
         android:padding="@dimen/chooser_edge_margin_normal"
         android:background="@drawable/chooser_content_preview_rounded"
-        android:id="@androidprv:id/content_preview_file_layout">
+        android:id="@+id/content_preview_file_layout">
 
         <ImageView
             android:id="@+id/content_preview_file_icon"

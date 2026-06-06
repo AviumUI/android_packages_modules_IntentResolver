@@ -29,7 +29,7 @@
     <string name="whichGiveAccessToApplicationLabel" msgid="5120142857844152131">"Дозволете пристап"</string>
     <string name="whichEditApplication" msgid="5097563012157950614">"Измени со"</string>
     <string name="whichEditApplicationNamed" msgid="3150137489226219100">"Изменување со <xliff:g id="APP">%1$s</xliff:g>"</string>
-    <string name="whichEditApplicationLabel" msgid="5992662938338600364">"Измени"</string>
+    <string name="whichEditApplicationLabel" msgid="5992662938338600364">"Изменете"</string>
     <string name="whichSendApplication" msgid="59510564281035884">"Сподели"</string>
     <string name="whichSendApplicationNamed" msgid="495577664218765855">"Споделување со <xliff:g id="APP">%1$s</xliff:g>"</string>
     <string name="whichSendApplicationLabel" msgid="2391198069286568035">"Сподели"</string>
@@ -52,7 +52,7 @@
     <string name="activity_resolver_work_profiles_support" msgid="8228711455685203580">"<xliff:g id="APP">%1$s</xliff:g> не поддржува работен профил"</string>
     <string name="pin_specific_target" msgid="5057063421361441406">"Закачи <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="unpin_specific_target" msgid="3115158908159857777">"Откачи <xliff:g id="LABEL">%1$s</xliff:g>"</string>
-    <string name="screenshot_edit" msgid="3857183660047569146">"Измени"</string>
+    <string name="screenshot_edit" msgid="3857183660047569146">"Изменете"</string>
     <string name="other_files" msgid="4501185823517473875">"{count,plural, =1{+ # датотека}one{+ # датотека}other{+ # датотеки}}"</string>
     <string name="more_files" msgid="1043875756612339842">"{count,plural, =1{и уште # датотека}one{и уште # датотека}other{и уште # датотеки}}"</string>
     <string name="sharing_text" msgid="8137537443603304062">"Споделување текст"</string>
@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"Копирај го текстот"</string>
     <string name="copy_link" msgid="3822142723771306592">"Копирај го линкот"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"Отфрли"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"Допрете за да споделите веднаш"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"Преклопете ги горните делови на двата телефона додека не засветат. &lt;a href=&gt;Како функционира&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"Затвори"</string>
 </resources>

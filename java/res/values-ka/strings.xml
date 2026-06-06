@@ -114,4 +114,7 @@
     <string name="copy_text" msgid="1341801611046464360">"ტექსტის კოპირება"</string>
     <string name="copy_link" msgid="3822142723771306592">"ბმულის კოპირება"</string>
     <string name="exit_button_label" msgid="6396378400527479806">"დახურვა"</string>
+    <string name="tap_to_share_notification_title" msgid="8196657965639000290">"შეეხეთ მყისიერად გასაზიარებლად"</string>
+    <string name="tap_to_share_notification_message" msgid="5623089852789821782">"გადაფარეთ ორივე ტელეფონის ზედა ნაწილი, სანამ არ განათდება. &lt;a href=&gt;მუშაობის პრინციპი&lt;/a&gt;"</string>
+    <string name="tap_to_share_notification_close_button_description" msgid="1994321094425845179">"დახურვა"</string>
 </resources>

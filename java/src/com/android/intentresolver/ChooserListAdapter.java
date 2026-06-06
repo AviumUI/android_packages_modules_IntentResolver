@@ -16,10 +16,6 @@
 
 package com.android.intentresolver;
 
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE;
-import static com.android.intentresolver.ChooserActivity.TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER;
-import static com.android.intentresolver.Flags.targetHoverAndKeyboardFocusStates;
-
 import android.app.ActivityManager;
 import android.app.prediction.AppTarget;
 import android.content.ComponentName;
@@ -30,7 +26,6 @@ import android.content.pm.LabeledIntent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.AsyncTask;
 import android.os.Trace;
@@ -47,7 +42,6 @@ import android.widget.TextView;
 
 import androidx.annotation.MainThread;
 import androidx.annotation.Nullable;
-import androidx.annotation.WorkerThread;
 
 import com.android.intentresolver.chooser.DisplayResolveInfo;
 import com.android.intentresolver.chooser.DisplayResolveInfoAzInfoComparator;
@@ -57,7 +51,6 @@ import com.android.intentresolver.chooser.SelectableTargetInfo;
 import com.android.intentresolver.chooser.TargetInfo;
 import com.android.intentresolver.icons.TargetDataLoader;
 import com.android.intentresolver.logging.EventLog;
-import com.android.intentresolver.ui.FontStyles;
 import com.android.intentresolver.widget.BadgeTextView;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.config.sysui.SystemUiDeviceConfigFlags;
@@ -75,18 +68,7 @@ import java.util.stream.Collectors;
 
 public class ChooserListAdapter extends ResolverListAdapter {
 
-    /**
-     * Delegate interface for injecting a chooser-specific operation to be performed before handling
-     * a package-change event. This allows the "driver" invoking the package-change to be generic,
-     * with no knowledge specific to the chooser implementation.
-     */
-    public interface PackageChangeCallback {
-        /** Perform any steps necessary before processing the package-change event. */
-        void beforeHandlingPackagesChanged();
-    }
-
     private static final String TAG = "ChooserListAdapter";
-    private static final boolean DEBUG = false;
 
     public static final int NO_POSITION = -1;
     public static final int TARGET_BAD = -1;
@@ -110,9 +92,6 @@ public class ChooserListAdapter extends ResolverListAdapter {
 
     private final Set<TargetInfo> mRequestedIcons = new HashSet<>();
 
-    @Nullable
-    private final PackageChangeCallback mPackageChangeCallback;
-
     // Reserve spots for incoming direct share targets by adding placeholders
     private final TargetInfo mPlaceHolderTargetInfo;
     private final TargetDataLoader mTargetDataLoader;
@@ -125,6 +104,8 @@ public class ChooserListAdapter extends ResolverListAdapter {
     private final List<DisplayResolveInfo> mSortedList = new ArrayList<>();
 
     private final ItemRevealAnimationTracker mAnimationTracker = new ItemRevealAnimationTracker();
+    private final Executor mBgExecutor;
+    private final Executor mMainExecutor;
 
     /**
      * Indicates whether the app targets are ready. The flag is reset in
@@ -181,8 +162,6 @@ public class ChooserListAdapter extends ResolverListAdapter {
             Context context,
             List<Intent> payloadIntents,
             Intent[] initialIntents,
-            List<ResolveInfo> rList,
-            boolean filterLastUsed,
             ResolverListController resolverListController,
             UserHandle userHandle,
             Intent targetIntent,
@@ -192,14 +171,11 @@ public class ChooserListAdapter extends ResolverListAdapter {
             EventLog eventLog,
             int maxRankedTargets,
             UserHandle initialIntentsUserSpace,
-            TargetDataLoader targetDataLoader,
-            @Nullable PackageChangeCallback packageChangeCallback) {
+            TargetDataLoader targetDataLoader) {
         this(
                 context,
                 payloadIntents,
                 initialIntents,
-                rList,
-                filterLastUsed,
                 resolverListController,
                 userHandle,
                 targetIntent,
@@ -210,7 +186,6 @@ public class ChooserListAdapter extends ResolverListAdapter {
                 maxRankedTargets,
                 initialIntentsUserSpace,
                 targetDataLoader,
-                packageChangeCallback,
                 AsyncTask.SERIAL_EXECUTOR,
                 context.getMainExecutor()
         );
@@ -221,8 +196,6 @@ public class ChooserListAdapter extends ResolverListAdapter {
             Context context,
             List<Intent> payloadIntents,
             Intent[] initialIntents,
-            List<ResolveInfo> rList,
-            boolean filterLastUsed,
             ResolverListController resolverListController,
             UserHandle userHandle,
             Intent targetIntent,
@@ -233,7 +206,6 @@ public class ChooserListAdapter extends ResolverListAdapter {
             int maxRankedTargets,
             UserHandle initialIntentsUserSpace,
             TargetDataLoader targetDataLoader,
-            @Nullable PackageChangeCallback packageChangeCallback,
             Executor bgExecutor,
             Executor mainExecutor) {
         // Don't send the initial intents through the shared ResolverActivity path,
@@ -241,9 +213,9 @@ public class ChooserListAdapter extends ResolverListAdapter {
         super(
                 context,
                 payloadIntents,
-                null,
-                rList,
-                filterLastUsed,
+                /*initialIntents = */ null,
+                /*rList = */ null,
+                /*filterLastUsed = */ false,
                 resolverListController,
                 userHandle,
                 targetIntent,
@@ -252,13 +224,14 @@ public class ChooserListAdapter extends ResolverListAdapter {
                 targetDataLoader,
                 bgExecutor,
                 mainExecutor);
-
+        setAppTargetPredicate(this::shouldAddResolveInfo);
         mMaxRankedTargets = maxRankedTargets;
         mReferrerFillInIntent = referrerFillInIntent;
 
         mPlaceHolderTargetInfo = NotSelectableTargetInfo.newPlaceHolderTargetInfo(context);
         mTargetDataLoader = targetDataLoader;
-        mPackageChangeCallback = packageChangeCallback;
+        mBgExecutor = bgExecutor;
+        mMainExecutor = mainExecutor;
         createPlaceHolders();
         mEventLog = eventLog;
         mShortcutSelectionLogic = new ShortcutSelectionLogic(
@@ -372,19 +345,6 @@ public class ChooserListAdapter extends ResolverListAdapter {
     }
 
     @Override
-    public void handlePackagesChanged() {
-        if (mPackageChangeCallback != null) {
-            mPackageChangeCallback.beforeHandlingPackagesChanged();
-        }
-        if (DEBUG) {
-            Log.d(TAG, "clearing queryTargets on package change");
-        }
-        createPlaceHolders();
-        mResolverListCommunicator.onHandlePackagesChanged(this);
-
-    }
-
-    @Override
     public boolean rebuildList(boolean doPostProcessing) {
         mAnimationTracker.reset();
         mSortedList.clear();
@@ -403,21 +363,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
 
     @Override
     View onCreateView(ViewGroup parent) {
-        int layout = targetHoverAndKeyboardFocusStates()
-                ? R.layout.chooser_grid_item_hover
-                : R.layout.chooser_grid_item;
-        View view = mInflater.inflate(layout, parent, false);
-        TextView textOne = view.findViewById(com.android.internal.R.id.text1);
-        TextView textTwo = view.findViewById(com.android.internal.R.id.text2);
-        if (textOne != null) {
-            textOne.setTypeface(
-                    Typeface.create(FontStyles.GSF_TITLE_SMALL_BASELINE, Typeface.NORMAL));
-        }
-        if (textTwo != null) {
-            textTwo.setTypeface(
-                    Typeface.create(FontStyles.GSF_TITLE_SMALL_BASELINE, Typeface.NORMAL));
-        }
-        return view;
+        return mInflater.inflate(R.layout.chooser_grid_item_hover, parent, false);
     }
 
     @Override
@@ -434,8 +380,6 @@ public class ChooserListAdapter extends ResolverListAdapter {
         final ViewHolder holder = (ViewHolder) view.getTag();
 
         resetViewHolder(holder);
-        // Always remove the spacing listener, attach as needed to direct share targets below.
-        holder.text.removeOnLayoutChangeListener(mPinTextSpacingListener);
 
         if (info == null) {
             holder.icon.setImageDrawable(loadIconPlaceholder());
@@ -520,6 +464,13 @@ public class ChooserListAdapter extends ResolverListAdapter {
         ((BadgeTextView) holder.text).setBadgeDrawable(null);
         holder.text.setBackground(null);
         holder.text.setPaddingRelative(0, 0, 0, 0);
+        // Always remove the spacing listener and reset layout params.
+        holder.text.removeOnLayoutChangeListener(mPinTextSpacingListener);
+        ViewGroup.LayoutParams lp = holder.text.getLayoutParams();
+        if (lp != null) {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            holder.text.setLayoutParams(lp);
+        }
     }
 
     private void updateContentDescription(ViewHolder holder, String description) {
@@ -574,80 +525,72 @@ public class ChooserListAdapter extends ResolverListAdapter {
             notifyDataSetChanged();
             return;
         }
-        final DisplayResolveInfoAzInfoComparator
-                comparator = new DisplayResolveInfoAzInfoComparator(mContext);
-        ImmutableList<DisplayResolveInfo> displayList = getTargetsInCurrentDisplayList();
-        final List<DisplayResolveInfo> allTargets =
-                new ArrayList<>(displayList.size() + mCallerTargets.size());
-        allTargets.addAll(displayList);
-        allTargets.addAll(mCallerTargets);
+        final ImmutableList<DisplayResolveInfo> displayList = getTargetsInCurrentDisplayList();
 
-        new AsyncTask<Void, Void, List<DisplayResolveInfo>>() {
-            @Override
-            protected List<DisplayResolveInfo> doInBackground(Void... voids) {
-                try {
-                    Trace.beginSection("update-alphabetical-list");
-                    return updateList();
-                } finally {
-                    Trace.endSection();
-                }
+        mBgExecutor.execute(() -> {
+            final List<DisplayResolveInfo> newList;
+            try {
+                Trace.beginSection("update-alphabetical-list");
+                newList = updateList(displayList);
+            } finally {
+                Trace.endSection();
             }
-
-            private List<DisplayResolveInfo> updateList() {
-                loadMissingLabels(allTargets);
-
-                // Consolidate multiple targets from same app.
-                return allTargets
-                        .stream()
-                        .map(appTarget -> {
-                            if (targetHoverAndKeyboardFocusStates()) {
-                                // Icon drawables are effectively cached per target info.
-                                // Without cloning target infos, the same target info could be used
-                                // for two different positions in the grid: once in the ranked
-                                // targets row (from ResolverListAdapter#mDisplayList or
-                                // #mCallerTargets, see #getItem()) and again in the all-app-target
-                                // grid (copied from #mDisplayList and #mCallerTargets to
-                                // #mSortedList).
-                                // Using the same drawable for two list items would result in visual
-                                // effects being applied to both simultaneously.
-                                DisplayResolveInfo copy = appTarget.copy();
-                                copy.getDisplayIconHolder().setDisplayIcon(null);
-                                return copy;
-                            } else {
-                                return appTarget;
-                            }
-                        })
-                        .collect(Collectors.groupingBy(target ->
-                                target.getResolvedComponentName().getPackageName()
-                                        + "#" + target.getDisplayLabel()
-                                        + '#' + target.getResolveInfo().userHandle.getIdentifier()
-                        ))
-                        .values()
-                        .stream()
-                        .map(appTargets ->
-                                (appTargets.size() == 1)
-                                        ? appTargets.get(0)
-                                        : MultiDisplayResolveInfo.newMultiDisplayResolveInfo(
-                                            appTargets))
-                        .sorted(comparator)
-                        .collect(Collectors.toList());
-            }
-
-            @Override
-            protected void onPostExecute(List<DisplayResolveInfo> newList) {
+            mMainExecutor.execute(() -> {
                 mSortedList.clear();
                 mSortedList.addAll(newList);
                 markAppTargetsLoaded();
                 notifyDataSetChanged();
                 onCompleted.run();
-            }
+            });
+        });
+    }
 
-            private void loadMissingLabels(List<DisplayResolveInfo> targets) {
-                for (DisplayResolveInfo target: targets) {
-                    mTargetDataLoader.getOrLoadLabel(target);
-                }
-            }
-        }.execute();
+    private List<DisplayResolveInfo> updateList(List<DisplayResolveInfo> displayList) {
+        final List<DisplayResolveInfo> allTargets =
+                new ArrayList<>(displayList.size() + mCallerTargets.size());
+        allTargets.addAll(displayList);
+        allTargets.addAll(mCallerTargets);
+        final DisplayResolveInfoAzInfoComparator
+                comparator = new DisplayResolveInfoAzInfoComparator(mContext);
+        loadMissingLabels(allTargets);
+
+        // Consolidate multiple targets from same app.
+        return allTargets
+                .stream()
+                .map(appTarget -> {
+                    // Icon drawables are effectively cached per target info.
+                    // Without cloning target infos, the same target info could be used
+                    // for two different positions in the grid: once in the ranked
+                    // targets row (from ResolverListAdapter#mDisplayList or
+                    // #mCallerTargets, see #getItem()) and again in the all-app-target
+                    // grid (copied from #mDisplayList and #mCallerTargets to
+                    // #mSortedList).
+                    // Using the same drawable for two list items would result in visual
+                    // effects being applied to both simultaneously.
+                    DisplayResolveInfo copy = appTarget.copy();
+                    copy.getDisplayIconHolder().setDisplayIcon(null);
+                    return copy;
+                })
+                .collect(Collectors.groupingBy(target ->
+                        target.getResolvedComponentName().getPackageName()
+                                + "#" + target.getDisplayLabel()
+                                + '#' + target.getResolveInfo().userHandle.getIdentifier()
+                ))
+                .values()
+                .stream()
+                .map(appTargets ->
+                        (appTargets.size() == 1)
+                                ? appTargets.get(0)
+                                : MultiDisplayResolveInfo.newMultiDisplayResolveInfo(
+                                        appTargets))
+                .sorted(comparator)
+                .collect(Collectors.toList());
+    }
+
+    private void loadMissingLabels(List<DisplayResolveInfo> targets) {
+        for (DisplayResolveInfo target: targets) {
+            mTargetDataLoader.getOrLoadLabel(target);
+        }
     }
 
     @Override
@@ -801,8 +744,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     }
 
     // Check whether {@code dri} should be added into mDisplayList.
-    @Override
-    protected boolean shouldAddResolveInfo(DisplayResolveInfo dri) {
+    private boolean shouldAddResolveInfo(DisplayResolveInfo dri) {
         // Checks if this info is already listed in callerTargets.
         for (TargetInfo existingInfo : mCallerTargets) {
             if (ResolveInfoHelpers.resolveInfoMatch(
@@ -810,7 +752,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
                 return false;
             }
         }
-        return super.shouldAddResolveInfo(dri);
+        return true;
     }
 
     /**
@@ -826,21 +768,20 @@ public class ChooserListAdapter extends ResolverListAdapter {
      * Evaluate targets for inclusion in the direct share area. May not be included
      * if score is too low.
      */
-    public void addServiceResults(
+    public int addServiceResults(
             @Nullable DisplayResolveInfo origTarget,
             List<ChooserTarget> targets,
-            int targetType,
+            boolean isShortcutResult,
             Map<ChooserTarget, ShortcutInfo> directShareToShortcutInfos,
             Map<ChooserTarget, AppTarget> directShareToAppTargets) {
         // Avoid inserting any potentially late results.
         if (isDirectTargetRowEmptyState()) {
-            return;
+            Log.d(TAG, "Direct target row is locked to the empty state.");
+            return 0;
         }
-        boolean isShortcutResult = targetType == TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER
-                || targetType == TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE;
-        boolean isUpdated = mShortcutSelectionLogic.addServiceResults(
+        int addedCount = mShortcutSelectionLogic.addServiceResults(
                 origTarget,
-                getBaseScore(origTarget, targetType),
+                getBaseScore(origTarget, isShortcutResult),
                 targets,
                 isShortcutResult,
                 directShareToShortcutInfos,
@@ -850,9 +791,10 @@ public class ChooserListAdapter extends ResolverListAdapter {
                 mReferrerFillInIntent,
                 mMaxRankedTargets,
                 mServiceTargets);
-        if (isUpdated) {
+        if (addedCount > 0) {
             notifyDataSetChanged();
         }
+        return addedCount;
     }
 
     /**
@@ -872,6 +814,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
      */
     public void resetDirectTargets() {
         createPlaceHolders();
+        notifyDataSetChanged();
     }
 
     private boolean isDirectTargetRowEmptyState() {
@@ -889,16 +832,12 @@ public class ChooserListAdapter extends ResolverListAdapter {
      */
     public float getBaseScore(
             DisplayResolveInfo target,
-            int targetType) {
+            boolean isShortcutResult) {
         if (target == null) {
             return CALLER_TARGET_SCORE_BOOST;
         }
-        float score = super.getScore(target);
-        if (targetType == TARGET_TYPE_SHORTCUTS_FROM_SHORTCUT_MANAGER
-                || targetType == TARGET_TYPE_SHORTCUTS_FROM_PREDICTION_SERVICE) {
-            return score * SHORTCUT_TARGET_SCORE_BOOST;
-        }
-        return score;
+        float score = getScore(target);
+        return isShortcutResult ? score * SHORTCUT_TARGET_SCORE_BOOST : score;
     }
 
     /**
@@ -914,23 +853,9 @@ public class ChooserListAdapter extends ResolverListAdapter {
         notifyDataSetChanged();
     }
 
-    /**
-     * Rather than fully sorting the input list, this sorting task will put the top k elements
-     * in the head of input list and fill the tail with other elements in undetermined order.
-     */
-    @Override
-    @WorkerThread
-    protected void sortComponents(List<ResolvedComponentInfo> components) {
-        Trace.beginSection("ChooserListAdapter#SortingTask");
-        mResolverListController.topK(components, mMaxRankedTargets);
-        Trace.endSection();
-    }
-
     @Override
     @MainThread
-    protected void onComponentsSorted(
-            @Nullable List<ResolvedComponentInfo> sortedComponents, boolean doPostProcessing) {
-        processSortedList(sortedComponents, doPostProcessing);
+    protected void onComponentsSorted(boolean doPostProcessing) {
         if (doPostProcessing) {
             notifyDataSetChanged();
         }
