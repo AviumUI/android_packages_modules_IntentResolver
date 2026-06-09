@@ -17,7 +17,6 @@
 package com.android.intentresolver;
 
 import static android.app.Activity.RESULT_OK;
-import static android.service.chooser.Flags.FLAG_INTERACTIVE_CHOOSER;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
@@ -1545,7 +1544,6 @@ public class ChooserActivityTest {
                         /* previewType = */ CONTENT_PREVIEW_IMAGE));
     }
 
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     public void testInteractiveSessionModeOnReported() {
         testInteractiveSessionModeReported(true);
