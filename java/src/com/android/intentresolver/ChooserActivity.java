@@ -774,9 +774,13 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
         rdl.setOnExpandedChangedListener(
                 isExpanded -> {
-                    mChooserMultiProfilePagerAdapter.setIsCollapsed(!isExpanded);
+                    mChooserMultiProfilePagerAdapter.setIsCollapsed(
+                            !shouldUseDesktopUi() && !isExpanded);
                     getEventLog().logSharesheetExpansionChanged(!isExpanded);
                 });
+        if (shouldUseDesktopUi()) {
+            mChooserMultiProfilePagerAdapter.setIsCollapsed(false);
+        }
 
         return rdl;
     }
@@ -967,6 +971,9 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         if (interactiveChooser()) {
             mChooserMultiProfilePagerAdapter.setTargetsEnabled(
                     mChooserHelper.getAreTargetsEnabled());
+        }
+        if (shouldUseDesktopUi()) {
+            mChooserMultiProfilePagerAdapter.setIsCollapsed(false);
         }
         mChooserMultiProfilePagerAdapter.setCurrentPage(currentPage);
         for (int i = 0, count = mChooserMultiProfilePagerAdapter.getItemCount(); i < count; i++) {
