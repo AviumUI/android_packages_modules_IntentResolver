@@ -22,7 +22,6 @@ import android.os.Message
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
-import android.service.chooser.Flags.FLAG_INTERACTIVE_CHOOSER
 import android.view.HandlerActionQueue
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
@@ -55,7 +54,6 @@ class ResolverDrawerLayoutTest {
      * Total uncollapsible height is more than the drawer height and enough space left above the
      * drawer.
      */
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun test_collapsibleHeightConstraintByDrawerHeight() {
         val collapsibleHeight =
@@ -76,7 +74,6 @@ class ResolverDrawerLayoutTest {
      * Total uncollapsible height is less than the drawer height and enough space left above the
      * drawer.
      */
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun test_collapsibleHeightIsNotConstraint() {
         val collapsibleHeight =
@@ -97,7 +94,6 @@ class ResolverDrawerLayoutTest {
      * Total uncollapsible height is less than the drawer height and not enough space left above the
      * drawer. Collapsible height is reduced but no more than the collapsibleHeightReserved value.
      */
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun test_collapsibleHeightConstraintByTopSpace() {
         val collapsibleHeight =
@@ -118,7 +114,6 @@ class ResolverDrawerLayoutTest {
      * The space above the drawer left by the minimum uncollapsed height is less than the reserved
      * top space. Collapsible height is reduced by the collapsibleHeightReserved value.
      */
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun test_reservedTopSpaceConstraintByMinimumUncollapsedHeight() {
         val collapsibleHeight =
@@ -184,7 +179,6 @@ class ResolverDrawerLayoutTest {
         layout.onRestoreInstanceState(View.BaseSavedState.EMPTY_STATE)
     }
 
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun onLayout_whenRestoredToExpanded_remainsExpanded() {
         // Add a child to make it collapsible.
@@ -211,7 +205,6 @@ class ResolverDrawerLayoutTest {
         assertThat(layout.isExpanded).isTrue()
     }
 
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER)
     @Test
     fun onLayout_whenRestoredToCollapsed_remainsCollapsed() {
         // Add a child to make it collapsible.

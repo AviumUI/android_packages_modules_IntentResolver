@@ -19,7 +19,6 @@ package com.android.intentresolver
 import android.app.Activity
 import android.os.UserHandle
 import android.provider.Settings
-import android.service.chooser.Flags.interactiveChooser
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.viewModels
@@ -175,17 +174,13 @@ constructor(
                         MutableStateFlow(true).asStateFlow()
                     }
                 launch {
-                    if (interactiveChooser()) {
-                            hasSelectionFlow
-                                .combine(viewModel.interactiveSessionInteractor.isTargetEnabled) {
-                                    hasSelection,
-                                    isEnabled ->
-                                    hasSelection && isEnabled
-                                }
-                                .distinctUntilChanged()
-                        } else {
-                            hasSelectionFlow
+                    hasSelectionFlow
+                        .combine(viewModel.interactiveSessionInteractor.isTargetEnabled) {
+                            hasSelection,
+                            isEnabled ->
+                            hasSelection && isEnabled
                         }
+                        .distinctUntilChanged()
                         .collect {
                             areTargetsEnabled = it
                             onTargetEnabled.accept(it)
@@ -207,16 +202,14 @@ constructor(
             }
         }
 
-        if (interactiveChooser()) {
-            activity.lifecycleScope.launch {
-                viewModel.interactiveSessionInteractor.isSessionActive
-                    .filter { !it }
-                    .collect { activity.finish() }
-            }
-            activity.lifecycleScope.launch {
-                for (isMinimized in viewModel.interactiveSessionInteractor.minimizeRequests) {
-                    onMinimizeDrawerRequested.accept(isMinimized)
-                }
+        activity.lifecycleScope.launch {
+            viewModel.interactiveSessionInteractor.isSessionActive
+                .filter { !it }
+                .collect { activity.finish() }
+        }
+        activity.lifecycleScope.launch {
+            for (isMinimized in viewModel.interactiveSessionInteractor.minimizeRequests) {
+                onMinimizeDrawerRequested.accept(isMinimized)
             }
         }
     }

@@ -18,7 +18,6 @@
 package com.android.intentresolver.widget;
 
 import static android.content.res.Resources.ID_NULL;
-import static android.service.chooser.Flags.interactiveChooser;
 
 import static com.android.intentresolver.Flags.desktopUi;
 
@@ -317,35 +316,24 @@ public class ResolverDrawerLayout extends ViewGroup {
 
         final boolean wasCollapsed = isCollapsed();
         final int oldCollapsibleHeight = updateCollapsibleHeight();
-        if (interactiveChooser()) {
-            if (!isDragging() && oldCollapsibleHeight != mCollapsibleHeight) {
-                final boolean isExpandedOld = isExpanded();
-                float newCollapseOffset = constrainCollapseOffset(mCollapseOffset, wasCollapsed);
-                final boolean isExpandedNew = isExpanded();
-                if (isExpandedOld != isExpandedNew) {
-                    if (isInLayout()) {
-                        post(() -> onExpandedChanged(isExpandedNew));
-                    } else {
-                        onExpandedChanged(isExpandedNew);
-                    }
-                }
-                if (newCollapseOffset == mCollapseOffset) {
-                    return;
-                }
+        if (!isDragging() && oldCollapsibleHeight != mCollapsibleHeight) {
+            final boolean isExpandedOld = isExpanded();
+            float newCollapseOffset = constrainCollapseOffset(mCollapseOffset, wasCollapsed);
+            final boolean isExpandedNew = isExpanded();
+            if (isExpandedOld != isExpandedNew) {
                 if (isInLayout()) {
-                    mCollapseOffset = newCollapseOffset;
+                    post(() -> onExpandedChanged(isExpandedNew));
                 } else {
-                    smoothScrollTo((int) newCollapseOffset, 0);
+                    onExpandedChanged(isExpandedNew);
                 }
             }
-        } else {
-            final int dReserved = mCollapsibleHeightReserved - oldReserved;
-            if (dReserved != 0 && mIsDragging) {
-                mLastTouchY -= dReserved;
-            }
-
-            if (updateCollapseOffset(oldCollapsibleHeight, !isDragging())) {
+            if (newCollapseOffset == mCollapseOffset) {
                 return;
+            }
+            if (isInLayout()) {
+                mCollapseOffset = newCollapseOffset;
+            } else {
+                smoothScrollTo((int) newCollapseOffset, 0);
             }
         }
 
@@ -368,56 +356,8 @@ public class ResolverDrawerLayout extends ViewGroup {
         mDismissLocked = locked;
     }
 
-    private boolean isMoving() {
-        return mIsDragging || !mScroller.isFinished();
-    }
-
     public boolean isDragging() {
         return mIsDragging || getNestedScrollAxes() == SCROLL_AXIS_VERTICAL;
-    }
-
-    private boolean updateCollapseOffset(int oldCollapsibleHeight, boolean remainClosed) {
-        if (oldCollapsibleHeight == mCollapsibleHeight) {
-            return false;
-        }
-
-        if (getShowAtTop()) {
-            // Keep the drawer fully open.
-            setCollapseOffset(0);
-            return false;
-        }
-
-        if (isLaidOut()) {
-            final boolean isExpandedOld = isExpanded();
-            if (remainClosed && (oldCollapsibleHeight < mCollapsibleHeight
-                    && mCollapseOffset == oldCollapsibleHeight)) {
-                // Stay closed even at the new height.
-                setCollapseOffset(mCollapsibleHeight);
-            } else {
-                setCollapseOffset(Math.min(mCollapseOffset, mCollapsibleHeight));
-            }
-            final boolean isExpandedNew = isExpanded();
-            if (isExpandedOld != isExpandedNew) {
-                if (isInLayout()) {
-                    post(() -> onExpandedChanged(isExpandedNew));
-                } else {
-                    onExpandedChanged(isExpandedNew);
-                }
-            }
-        } else {
-            // Start out collapsed at first unless we restored state for otherwise
-            setCollapseOffset(mOpenOnLayout ? 0 : mCollapsibleHeight);
-        }
-        return true;
-    }
-
-    private void setCollapseOffset(float collapseOffset) {
-        if (mCollapseOffset != collapseOffset) {
-            mCollapseOffset = collapseOffset;
-            if (!isInLayout()) {
-                requestLayout();
-            }
-        }
     }
 
     private float constrainCollapseOffset(float collapseOffset, boolean wasCollapsed) {
@@ -439,10 +379,6 @@ public class ResolverDrawerLayout extends ViewGroup {
             newCollapseOffset = mOpenOnLayout ? 0 : mCollapsibleHeight;
         }
         return newCollapseOffset;
-    }
-
-    private int getMaxCollapsedHeight() {
-        return mMaxCollapsedHeight + mCollapsibleHeightReserved;
     }
 
     public void setOnDismissedListener(OnDismissedListener listener) {
@@ -733,7 +669,7 @@ public class ResolverDrawerLayout extends ViewGroup {
         }
 
         float newPos = Math.max(0, Math.min(mCollapseOffset + dy, mHeightUsed));
-        if (interactiveChooser() && !isDragging() && !mDismissOnScrollerFinished) {
+        if (!isDragging() && !mDismissOnScrollerFinished) {
             // If not dragging and not dismissing, watch out for changed constraints
             newPos = constrainCollapseOffset(newPos, false);
         }
@@ -1261,16 +1197,14 @@ public class ResolverDrawerLayout extends ViewGroup {
         int collapsibleHeight = Math.max(
                 0,
                 drawerHeight - alwaysShowHeight - maxCollapsedHeight - collapsibleHeightReserved);
-        if (interactiveChooser()) {
-            int collapsedTopOffset = calculateDrawerTop(
-                    viewHeight, drawerHeight, collapsibleHeight);
-            final int minCollapsedTop = reservedCollapsedTopSpace + paddingTop;
-            if (collapsedTopOffset < minCollapsedTop) {
-                int dy = Math.min(
-                        minCollapsedTop - collapsedTopOffset,
-                        collapsibleHeightReserved);
-                collapsibleHeight += dy;
-            }
+        int collapsedTopOffset = calculateDrawerTop(
+                viewHeight, drawerHeight, collapsibleHeight);
+        final int minCollapsedTop = reservedCollapsedTopSpace + paddingTop;
+        if (collapsedTopOffset < minCollapsedTop) {
+            int dy = Math.min(
+                    minCollapsedTop - collapsedTopOffset,
+                    collapsibleHeightReserved);
+            collapsibleHeight += dy;
         }
         return collapsibleHeight;
     }
@@ -1299,32 +1233,28 @@ public class ResolverDrawerLayout extends ViewGroup {
         // In this case, we bias toward the collapsed state, except when mOpenOnLayout is true.
         final boolean isCollapsed = isCollapsed() && !(isExpanded() && mOpenOnLayout);
         int oldCollapsibleHeight = updateCollapsibleHeight();
-        if (interactiveChooser()) {
-            if (!isDragging() && oldCollapsibleHeight != mCollapsibleHeight) {
-                final boolean isExpandedOld = isExpanded();
-                float newCollapseOffset = constrainCollapseOffset(mCollapseOffset, isCollapsed);
-                final boolean isExpandedNew = isExpanded();
-                if (isExpandedOld != isExpandedNew) {
-                    post(() -> onExpandedChanged(isExpandedNew));
-                }
-                mCollapseOffset = newCollapseOffset;
-            } else if (isDragging() && !getShowAtTop() && isLaidOut()) {
-                // keep the drawer position intact after a layout while dragging
-                for (int i = 0, childCount = getChildCount(); i < childCount; i++) {
-                    View child = getChildAt(i);
-                    if (child.getVisibility() == View.GONE) {
-                        continue;
-                    }
-                    int oldTop = child.getTop();
-                    int newTop =
-                            calculateDrawerTop(getMeasuredHeight(), mHeightUsed, mCollapseOffset);
-                    int d = oldTop - newTop;
-                    mCollapseOffset += d;
-                    break;
-                }
+        if (!isDragging() && oldCollapsibleHeight != mCollapsibleHeight) {
+            final boolean isExpandedOld = isExpanded();
+            float newCollapseOffset = constrainCollapseOffset(mCollapseOffset, isCollapsed);
+            final boolean isExpandedNew = isExpanded();
+            if (isExpandedOld != isExpandedNew) {
+                post(() -> onExpandedChanged(isExpandedNew));
             }
-        } else {
-            updateCollapseOffset(oldCollapsibleHeight, !isDragging());
+            mCollapseOffset = newCollapseOffset;
+        } else if (isDragging() && !getShowAtTop() && isLaidOut()) {
+            // keep the drawer position intact after a layout while dragging
+            for (int i = 0, childCount = getChildCount(); i < childCount; i++) {
+                View child = getChildAt(i);
+                if (child.getVisibility() == View.GONE) {
+                    continue;
+                }
+                int oldTop = child.getTop();
+                int newTop =
+                        calculateDrawerTop(getMeasuredHeight(), mHeightUsed, mCollapseOffset);
+                int d = oldTop - newTop;
+                mCollapseOffset += d;
+                break;
+            }
         }
 
         int topOffset;
