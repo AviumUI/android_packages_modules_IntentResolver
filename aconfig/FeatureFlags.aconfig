@@ -32,3 +32,13 @@ flag {
   description: "Let all app targets row peek out to have more visibility"
   bug: "502533282"
 }
+
+flag {
+  name: "fix_reported_bounds_rect"
+  namespace: "intentresolver"
+  description: "Fix interactive chooser bounds reporting."
+  bug: "524212106"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

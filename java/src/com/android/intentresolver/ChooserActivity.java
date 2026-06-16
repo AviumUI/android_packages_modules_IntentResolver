@@ -881,9 +881,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         final AtomicInteger oldCollapsedTop = new AtomicInteger(0);
         contentView.getViewTreeObserver().addOnComputeInternalInsetsListener((info) -> {
             getVisibleAndCollapsedBoundsInWindow(rdl, bounds, collapsedBounds);
-            //
-            // correct the default bounds for the slide-in enter animation.
-            collapsedBounds.offset(0, -Math.round(rdl.getTranslationY()));
             if (rdl.getVisibility() == View.VISIBLE
                     && (oldTop.get() != bounds.top
                             || oldCollapsedTop.get() != collapsedBounds.top)) {
