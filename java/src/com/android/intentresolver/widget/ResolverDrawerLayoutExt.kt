@@ -21,6 +21,7 @@ package com.android.intentresolver.widget
 import android.graphics.Rect
 import android.view.View
 import androidx.core.view.isGone
+import com.android.intentresolver.Flags.fixReportedBoundsRect
 
 private val defaultViewBoundsInParentProvider: View.(Rect) -> Unit = { rect ->
     rect.set(left, top, right, bottom)
@@ -43,9 +44,11 @@ fun ResolverDrawerLayout.getVisibleAndCollapsedBoundsInWindow(
     var minT = Int.MAX_VALUE
     var maxR = Int.MIN_VALUE
     var maxB = Int.MIN_VALUE
+    var hasVisibleChildren = false
     for (i in 0 until childCount) {
         val child = getChildAt(i)
         if (child.isGone) continue
+        hasVisibleChildren = true
         // get each child's position relative to the parent instead of calling `getBoundsInWindow`
         // (as it traverses the view hierarchy up).
         child.viewBoundsInParentProvider(outVisibleBounds)
@@ -54,7 +57,10 @@ fun ResolverDrawerLayout.getVisibleAndCollapsedBoundsInWindow(
         maxR = maxOf(maxR, outVisibleBounds.right)
         maxB = maxOf(maxB, outVisibleBounds.bottom)
     }
-    getBoundsInWindow(outVisibleBounds, true)
+    if (fixReportedBoundsRect() && !hasVisibleChildren) {
+        return
+    }
+    getBoundsInWindow(outVisibleBounds, /* clipToParent= */ !fixReportedBoundsRect())
     val collapsedTopInWindow = outVisibleBounds.top + collapsedTop
     outVisibleBounds.set(
         maxOf(outVisibleBounds.left, minL + outVisibleBounds.left),
@@ -64,4 +70,23 @@ fun ResolverDrawerLayout.getVisibleAndCollapsedBoundsInWindow(
     )
     outCollapsedBounds.set(outVisibleBounds)
     outCollapsedBounds.top = collapsedTopInWindow
+    //
+    // correct the default bounds for the slide-in enter animation.
+    outCollapsedBounds.offset(0, -Math.round(getTranslationY()))
+    if (fixReportedBoundsRect()) {
+        val clippedBounds = Rect()
+        rootView.getBoundsInWindow(clippedBounds, /* clipToParent= */ true)
+        outVisibleBounds.set(
+            minOf(maxOf(clippedBounds.left, outVisibleBounds.left), clippedBounds.right),
+            minOf(maxOf(clippedBounds.top, outVisibleBounds.top), clippedBounds.bottom),
+            maxOf(minOf(clippedBounds.right, outVisibleBounds.right), clippedBounds.left),
+            maxOf(minOf(clippedBounds.bottom, outVisibleBounds.bottom), clippedBounds.top),
+        )
+        outCollapsedBounds.set(
+            minOf(maxOf(clippedBounds.left, outCollapsedBounds.left), clippedBounds.right),
+            minOf(maxOf(clippedBounds.top, outCollapsedBounds.top), clippedBounds.bottom),
+            maxOf(minOf(clippedBounds.right, outCollapsedBounds.right), clippedBounds.left),
+            maxOf(minOf(clippedBounds.bottom, outCollapsedBounds.bottom), clippedBounds.top),
+        )
+    }
 }
