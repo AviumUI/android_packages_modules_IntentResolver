@@ -969,7 +969,7 @@ class ResolverListAdapterTest {
             dri.resolveInfo.activityInfo.packageName != PKG_NAME_TWO
         }
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
         backgroundExecutor.runUntilIdle()
 
         // Verify that one target was filtered out from the display list.

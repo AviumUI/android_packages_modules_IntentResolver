@@ -106,6 +106,8 @@ public class ChooserListAdapter extends ResolverListAdapter implements ChooserLi
     private final ItemRevealAnimationTracker mAnimationTracker = new ItemRevealAnimationTracker();
     private final Executor mBgExecutor;
     private final Executor mMainExecutor;
+    private final AppTargetLoader mAppTargetLoader =
+            new AppTargetLoader(super.getAppTargetLoader());
 
     /**
      * Indicates whether the app targets are ready. The flag is reset in
@@ -347,16 +349,6 @@ public class ChooserListAdapter extends ResolverListAdapter implements ChooserLi
     @Override
     public void setAnimateItems(boolean animateItems) {
         mAnimateItems = animateItems;
-    }
-
-    @Override
-    public boolean rebuildList(boolean doPostProcessing) {
-        mAnimationTracker.reset();
-        mSortedList.clear();
-        mAppTargetsReady = false;
-        boolean result = super.rebuildList(doPostProcessing);
-        notifyDataSetChanged();
-        return result;
     }
 
     private void createPlaceHolders() {
@@ -878,7 +870,26 @@ public class ChooserListAdapter extends ResolverListAdapter implements ChooserLi
         }
     }
 
+    @Override
     public ChooserAppTargetLoader getAppTargetLoader() {
-        return this;
+        return mAppTargetLoader;
+    }
+
+    private class AppTargetLoader implements ChooserAppTargetLoader {
+        private final ResolverAppTargetLoader mResolverAppTargetLoader;
+
+        AppTargetLoader(ResolverAppTargetLoader resolverAppTargetLoader) {
+            mResolverAppTargetLoader = resolverAppTargetLoader;
+        }
+
+        @Override
+        public boolean rebuildList(boolean doPostProcessing) {
+            mAnimationTracker.reset();
+            mSortedList.clear();
+            mAppTargetsReady = false;
+            boolean result = mResolverAppTargetLoader.rebuildList(doPostProcessing);
+            notifyDataSetChanged();
+            return result;
+        }
     }
 }
