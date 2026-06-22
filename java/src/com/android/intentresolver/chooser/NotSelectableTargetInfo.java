@@ -21,7 +21,6 @@ import android.content.Context;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.os.UserHandle;
 
 import androidx.annotation.Nullable;
 
@@ -82,12 +81,6 @@ public final class NotSelectableTargetInfo {
             @Override
             public boolean startAsCaller(
                     TargetInfo target, Activity activity, Bundle options, int userId) {
-                return false;
-            }
-
-            @Override
-            public boolean startAsUser(
-                    TargetInfo target, Activity activity, Bundle options, UserHandle user) {
                 return false;
             }
         };

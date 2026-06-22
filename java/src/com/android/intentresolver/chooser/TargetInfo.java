@@ -144,16 +144,6 @@ public interface TargetInfo {
     boolean startAsCaller(Activity activity, Bundle options, int userId);
 
     /**
-     * Start the activity referenced by this target as a given user.
-     *
-     * @param activity calling activity performing the launch
-     * @param options ActivityOptions bundle
-     * @param user handle for the user to start the activity as
-     * @return true if the start completed successfully
-     */
-    boolean startAsUser(Activity activity, Bundle options, UserHandle user);
-
-    /**
      * Return the ResolveInfo about how and why this target matched the original query
      * for available targets.
      *

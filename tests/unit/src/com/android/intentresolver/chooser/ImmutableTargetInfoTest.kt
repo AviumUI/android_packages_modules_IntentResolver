@@ -52,7 +52,7 @@ class ImmutableTargetInfoTest {
             ResolverDataProvider.createResolveInfo(2, 0, PERSONAL_USER_HANDLE),
             "display1 label",
             "display1 extended info",
-            Intent("display1_resolved")
+            Intent("display1_resolved"),
         )
     private val displayTarget2 =
         DisplayResolveInfo.newDisplayResolveInfo(
@@ -60,7 +60,7 @@ class ImmutableTargetInfoTest {
             ResolverDataProvider.createResolveInfo(3, 0, PERSONAL_USER_HANDLE),
             "display2 label",
             "display2 extended info",
-            Intent("display2_resolved")
+            Intent("display2_resolved"),
         )
     private val directShareShortcutInfo =
         createShortcutInfo("shortcutid", ResolverDataProvider.createComponentName(4), 4)
@@ -72,7 +72,7 @@ class ImmutableTargetInfoTest {
             ResolverDataProvider.createResolveInfo(5, 0, PERSONAL_USER_HANDLE),
             "displayresolve label",
             "displayresolve extended info",
-            Intent("display_resolved")
+            Intent("display_resolved"),
         )
     private val hashProvider: ImmutableTargetInfo.TargetHashProvider = mock()
 
@@ -418,17 +418,7 @@ class ImmutableTargetInfoTest {
 
     @Test
     fun testActivityStarter_correctNumberOfInvocations_startAsCaller() {
-        val activityStarter =
-            object : TestActivityStarter() {
-                override fun startAsUser(
-                    target: TargetInfo,
-                    activity: Activity,
-                    options: Bundle,
-                    user: UserHandle
-                ): Boolean {
-                    throw RuntimeException("Wrong API used: startAsUser")
-                }
-            }
+        val activityStarter = TestActivityStarter()
 
         val info = ImmutableTargetInfo.newBuilder().setActivityStarter(activityStarter).build()
         val activity: ResolverActivity = mock()
@@ -444,51 +434,6 @@ class ImmutableTargetInfoTest {
         assertThat(activityStarter.lastInvocationUserId).isEqualTo(42)
         assertThat(activityStarter.lastInvocationAsCaller).isTrue()
     }
-
-    @Test
-    fun testActivityStarter_correctNumberOfInvocations_startAsUser() {
-        val activityStarter =
-            object : TestActivityStarter() {
-                override fun startAsCaller(
-                    target: TargetInfo,
-                    activity: Activity,
-                    options: Bundle,
-                    userId: Int
-                ): Boolean {
-                    throw RuntimeException("Wrong API used: startAsCaller")
-                }
-            }
-
-        val info = ImmutableTargetInfo.newBuilder().setActivityStarter(activityStarter).build()
-        val activity: Activity = mock()
-        val options = Bundle()
-        options.putInt("TEST_KEY", 1)
-
-        info.startAsUser(activity, options, UserHandle.of(42))
-
-        assertThat(activityStarter.totalInvocations).isEqualTo(1)
-        assertThat(activityStarter.lastInvocationTargetInfo).isEqualTo(info)
-        assertThat(activityStarter.lastInvocationActivity).isEqualTo(activity)
-        assertThat(activityStarter.lastInvocationOptions).isEqualTo(options)
-        assertThat(activityStarter.lastInvocationUserId).isEqualTo(42)
-        assertThat(activityStarter.lastInvocationAsCaller).isFalse()
-    }
-
-    @Test
-    fun testActivityStarter_invokedWithRespectiveTargetInfoAfterCopy() {
-        val activityStarter = TestActivityStarter()
-        val info1 = ImmutableTargetInfo.newBuilder().setActivityStarter(activityStarter).build()
-        val info2 = info1.toBuilder().build()
-
-        info1.startAsCaller(mock(), Bundle(), 42)
-        assertThat(activityStarter.lastInvocationTargetInfo).isEqualTo(info1)
-        info2.startAsCaller(mock(), Bundle(), 42)
-        assertThat(activityStarter.lastInvocationTargetInfo).isEqualTo(info2)
-        info2.startAsUser(mock(), Bundle(), UserHandle.of(42))
-        assertThat(activityStarter.lastInvocationTargetInfo).isEqualTo(info2)
-
-        assertThat(activityStarter.totalInvocations).isEqualTo(3) // Instance is still shared.
-    }
 }
 
 private open class TestActivityStarter : ImmutableTargetInfo.TargetActivityStarter {
@@ -503,7 +448,7 @@ private open class TestActivityStarter : ImmutableTargetInfo.TargetActivityStart
         target: TargetInfo,
         activity: Activity,
         options: Bundle,
-        userId: Int
+        userId: Int,
     ): Boolean {
         ++totalInvocations
         lastInvocationTargetInfo = target
@@ -511,21 +456,6 @@ private open class TestActivityStarter : ImmutableTargetInfo.TargetActivityStart
         lastInvocationOptions = options
         lastInvocationUserId = userId
         lastInvocationAsCaller = true
-        return true
-    }
-
-    override fun startAsUser(
-        target: TargetInfo,
-        activity: Activity,
-        options: Bundle,
-        user: UserHandle
-    ): Boolean {
-        ++totalInvocations
-        lastInvocationTargetInfo = target
-        lastInvocationActivity = activity
-        lastInvocationOptions = options
-        lastInvocationUserId = user.identifier
-        lastInvocationAsCaller = false
         return true
     }
 }
