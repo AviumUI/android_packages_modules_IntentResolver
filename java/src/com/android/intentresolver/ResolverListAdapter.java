@@ -61,7 +61,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
-public class ResolverListAdapter extends BaseAdapter {
+public class ResolverListAdapter extends BaseAdapter implements ResolverListAdapterContract {
     private static final String TAG = "ResolverListAdapter";
 
     protected final Context mContext;
@@ -164,27 +164,33 @@ public class ResolverListAdapter extends BaseAdapter {
         return mTargetIntent;
     }
 
+    @Override
     public final DisplayResolveInfo getFirstDisplayResolveInfo() {
         return mDisplayList.get(0);
     }
 
+    @Override
     public final ImmutableList<DisplayResolveInfo> getTargetsInCurrentDisplayList() {
         return ImmutableList.copyOf(mDisplayList);
     }
 
+    @Override
     public void setPlaceholderCount(int count) {
         mPlaceholderCount = count;
     }
 
+    @Override
     public int getPlaceholderCount() {
         return mPlaceholderCount;
     }
 
+    @Override
     public final void setAppTargetPredicate(Predicate<DisplayResolveInfo> predicate) {
         mAppTargetPredicate = predicate;
     }
 
     @Nullable
+    @Override
     public DisplayResolveInfo getFilteredItem() {
         if (mFilterLastUsed && mLastChosenPosition >= 0) {
             // Not using getItem since it offsets to dodge this position for the list
@@ -193,10 +199,12 @@ public class ResolverListAdapter extends BaseAdapter {
         return null;
     }
 
+    @Override
     public DisplayResolveInfo getOtherProfile() {
         return mOtherProfile;
     }
 
+    @Override
     public int getFilteredPosition() {
         if (mFilterLastUsed && mLastChosenPosition >= 0) {
             return mLastChosenPosition;
@@ -204,10 +212,12 @@ public class ResolverListAdapter extends BaseAdapter {
         return AbsListView.INVALID_POSITION;
     }
 
+    @Override
     public boolean hasFilteredItem() {
         return mFilterLastUsed && mLastChosen != null;
     }
 
+    @Override
     public float getScore(DisplayResolveInfo target) {
         return mResolverListController.getScore(target);
     }
@@ -215,6 +225,7 @@ public class ResolverListAdapter extends BaseAdapter {
     /**
      * Returns the app share score of the given {@code targetInfo}.
      */
+    @Override
     public float getScore(TargetInfo targetInfo) {
         return mResolverListController.getScore(targetInfo);
     }
@@ -222,6 +233,7 @@ public class ResolverListAdapter extends BaseAdapter {
     /**
      * Updates the model about the chosen {@code targetInfo}.
      */
+    @Override
     public void updateModel(TargetInfo targetInfo) {
         mResolverListController.updateModel(targetInfo);
     }
@@ -229,11 +241,13 @@ public class ResolverListAdapter extends BaseAdapter {
     /**
      * Updates the model about Chooser Activity selection.
      */
+    @Override
     public void updateChooserCounts(String packageName, String action, UserHandle userHandle) {
         mResolverListController.updateChooserCounts(
                 packageName, userHandle, action);
     }
 
+    @Override
     public List<ResolvedComponentInfo> getUnfilteredResolveList() {
         return mUnfilteredResolveList;
     }
@@ -257,6 +271,7 @@ public class ResolverListAdapter extends BaseAdapter {
      * with {@code rebuildCompleted} true at the end of some newly-launched asynchronous work.
      * Otherwise the callback is only queued once, with {@code rebuildCompleted} true.
      */
+    @Override
     public boolean rebuildList(boolean doPostProcessing) {
         Trace.beginSection("ResolverListAdapter#rebuildList");
         mDisplayList.clear();
@@ -558,6 +573,7 @@ public class ResolverListAdapter extends BaseAdapter {
      *                         after the list has been rebuilt
      * @param rebuildCompleted Whether the list has been completely rebuilt
      */
+    @Override
     public void postListReadyRunnable(boolean doPostProcessing, boolean rebuildCompleted) {
         Runnable listReadyRunnable = new Runnable() {
             @Override
@@ -642,6 +658,7 @@ public class ResolverListAdapter extends BaseAdapter {
     }
 
     @Nullable
+    @Override
     public ResolveInfo resolveInfoForPosition(int position, boolean filtered) {
         TargetInfo target = targetInfoForPosition(position, filtered);
         if (target != null) {
@@ -651,6 +668,7 @@ public class ResolverListAdapter extends BaseAdapter {
     }
 
     @Nullable
+    @Override
     public TargetInfo targetInfoForPosition(int position, boolean filtered) {
         if (filtered) {
             return getItem(position);
@@ -671,6 +689,7 @@ public class ResolverListAdapter extends BaseAdapter {
         return totalSize;
     }
 
+    @Override
     public int getUnfilteredCount() {
         return mDisplayList.size();
     }
@@ -693,14 +712,17 @@ public class ResolverListAdapter extends BaseAdapter {
         return position;
     }
 
+    @Override
     public final int getDisplayResolveInfoCount() {
         return mDisplayList.size();
     }
 
+    @Override
     public final boolean allResolveInfosHandleAllWebDataUri() {
         return mDisplayList.stream().allMatch(t -> t.getResolveInfo().handleAllWebDataURI);
     }
 
+    @Override
     public final DisplayResolveInfo getDisplayResolveInfo(int index) {
         // Used to query services. We only query services for primary targets, not alternates.
         return mDisplayList.get(index);
@@ -723,11 +745,12 @@ public class ResolverListAdapter extends BaseAdapter {
         return view;
     }
 
-    View onCreateView(ViewGroup parent) {
+    protected View onCreateView(ViewGroup parent) {
         return mInflater.inflate(
                 R.layout.resolve_list_item, parent, false);
     }
 
+    @Override
     public final void bindView(int position, View view) {
         onBindView(view, getItem(position), position);
     }
@@ -794,6 +817,7 @@ public class ResolverListAdapter extends BaseAdapter {
         notifyDataSetChanged();
     }
 
+    @Override
     public void onDestroy() {
         mDestroyed.set(true);
 
@@ -804,6 +828,7 @@ public class ResolverListAdapter extends BaseAdapter {
         mRequestedLabels.clear();
     }
 
+    @Override
     public final boolean isDestroyed() {
         return mDestroyed.get();
     }
@@ -812,6 +837,7 @@ public class ResolverListAdapter extends BaseAdapter {
         return mContext.getDrawable(R.drawable.resolver_icon_placeholder);
     }
 
+    @Override
     public void loadFilteredItemIconTaskAsync(@NonNull ImageView iconView) {
         final DisplayResolveInfo iconInfo = getFilteredItem();
         if (iconInfo != null) {
@@ -820,10 +846,13 @@ public class ResolverListAdapter extends BaseAdapter {
         }
     }
 
+    @Override
+    @NonNull
     public UserHandle getUserHandle() {
         return mUserHandle;
     }
 
+    @Override
     public final List<ResolvedComponentInfo> getResolversForUser(UserHandle userHandle) {
         return mResolverListController.getResolversForIntentAsUser(
                 /* shouldGetResolvedFilter= */ true,
@@ -831,15 +860,19 @@ public class ResolverListAdapter extends BaseAdapter {
                 userHandle);
     }
 
+    @Override
+    @NonNull
     public List<Intent> getIntents() {
         // TODO: immutable copy?
         return mIntents;
     }
 
+    @Override
     public boolean isTabLoaded() {
         return mIsTabLoaded;
     }
 
+    @Override
     public void markTabLoaded() {
         mIsTabLoaded = true;
     }

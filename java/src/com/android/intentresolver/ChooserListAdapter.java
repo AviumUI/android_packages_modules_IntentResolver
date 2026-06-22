@@ -66,7 +66,7 @@ import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
-public class ChooserListAdapter extends ResolverListAdapter {
+public class ChooserListAdapter extends ResolverListAdapter implements ChooserListAdapterContract {
 
     private static final String TAG = "ChooserListAdapter";
 
@@ -305,10 +305,12 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * @return {@code true} if the app targets are ready.
      */
+    @Override
     public final boolean areAppTargetsReady() {
         return mAppTargetsReady;
     }
 
+    @Override
     public final boolean isInitialAppTargetLoad() {
         return mIsInitialAppTargetLoad;
     }
@@ -321,6 +323,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Set the enabled state for all targets.
      */
+    @Override
     public void setTargetsEnabled(boolean isEnabled) {
         if (mTargetsEnabled != isEnabled) {
             mTargetsEnabled = isEnabled;
@@ -331,6 +334,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Set the enabled state for direct targets.
      */
+    @Override
     public void setDirectTargetsEnabled(boolean isEnabled) {
         if (mDirectTargetsEnabled != isEnabled) {
             mDirectTargetsEnabled = isEnabled;
@@ -340,6 +344,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
         }
     }
 
+    @Override
     public void setAnimateItems(boolean animateItems) {
         mAnimateItems = animateItems;
     }
@@ -362,7 +367,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     }
 
     @Override
-    View onCreateView(ViewGroup parent) {
+    protected View onCreateView(ViewGroup parent) {
         return mInflater.inflate(R.layout.chooser_grid_item_hover, parent, false);
     }
 
@@ -515,6 +520,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Group application targets
      */
+    @Override
     public void updateAlphabeticalList(boolean rebuildComplete, Runnable onCompleted) {
         if (getDisplayResolveInfoCount() == 0) {
             Log.d(TAG, "getDisplayResolveInfoCount() == 0");
@@ -610,6 +616,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     }
 
 
+    @Override
     public int getCallerTargetCount() {
         return mCallerTargets.size();
     }
@@ -617,6 +624,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Filter out placeholders and non-selectable service targets
      */
+    @Override
     public int getSelectableServiceTargetCount() {
         int count = 0;
         for (TargetInfo info : mServiceTargets) {
@@ -633,6 +641,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
                 || Intent.ACTION_SEND_MULTIPLE.equals(action);
     }
 
+    @Override
     public int getServiceTargetCount() {
         if (hasSendAction(getTargetIntent()) && !ActivityManager.isLowRamDeviceStatic()) {
             return Math.min(mServiceTargets.size(), mMaxRankedTargets);
@@ -641,6 +650,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
         return 0;
     }
 
+    @Override
     public int getAlphaTargetCount() {
         int groupedCount = mSortedList.size();
         int ungroupedCount = mCallerTargets.size() + getDisplayResolveInfoCount();
@@ -650,12 +660,14 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Fetch ranked app target count
      */
+    @Override
     public int getRankedTargetCount() {
         int spacesAvailable = mMaxRankedTargets - getCallerTargetCount();
         return Math.min(spacesAvailable, super.getCount());
     }
 
     /** Get all the {@link DisplayResolveInfo} data for our targets. */
+    @Override
     public DisplayResolveInfo[] getDisplayResolveInfos() {
         int size = getDisplayResolveInfoCount();
         DisplayResolveInfo[] resolvedTargets = new DisplayResolveInfo[size];
@@ -665,6 +677,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
         return resolvedTargets;
     }
 
+    @Override
     public int getPositionTargetType(int position) {
         int offset = 0;
 
@@ -758,6 +771,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Fetch surfaced direct share target info
      */
+    @Override
     public List<TargetInfo> getSurfacedTargetInfo() {
         return mServiceTargets.subList(0,
                 Math.min(mMaxRankedTargets, getSelectableServiceTargetCount()));
@@ -768,6 +782,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
      * Evaluate targets for inclusion in the direct share area. May not be included
      * if score is too low.
      */
+    @Override
     public int addServiceResults(
             @Nullable DisplayResolveInfo origTarget,
             List<ChooserTarget> targets,
@@ -800,6 +815,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Copy direct targets from another ChooserListAdapter instance
      */
+    @Override
     public void copyDirectTargetsFrom(ChooserListAdapter adapter) {
         if (adapter.isDirectTargetRowEmptyState()) {
             return;
@@ -812,6 +828,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
     /**
      * Reset direct targets
      */
+    @Override
     public void resetDirectTargets() {
         createPlaceHolders();
         notifyDataSetChanged();
@@ -830,9 +847,8 @@ public class ChooserListAdapter extends ResolverListAdapter {
      *   <li>Legacy direct share targets
      * </ol>
      */
-    public float getBaseScore(
-            DisplayResolveInfo target,
-            boolean isShortcutResult) {
+    @Override
+    public float getBaseScore(DisplayResolveInfo target, boolean isShortcutResult) {
         if (target == null) {
             return CALLER_TARGET_SCORE_BOOST;
         }
@@ -844,6 +860,7 @@ public class ChooserListAdapter extends ResolverListAdapter {
      * Calling this marks service target loading complete, and will attempt to no longer
      * update the direct share area.
      */
+    @Override
     public void completeServiceTargetLoading() {
         mServiceTargets.removeIf(o -> o.isPlaceHolderTargetInfo());
         if (mServiceTargets.isEmpty()) {
