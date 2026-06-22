@@ -714,8 +714,8 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                     }
                 } else {
                     try {
-                        mMultiProfilePagerAdapter.getActiveListAdapter()
-                                .mResolverListController.setLastChosen(intent, filter, bestMatch);
+                        mMultiProfilePagerAdapter.getActiveListAdapter().getAppTargetLoader()
+                                .getListController().setLastChosen(intent, filter, bestMatch);
                     } catch (RemoteException re) {
                         Log.d(TAG, "Error calling setLastChosenActivity\n" + re);
                     }

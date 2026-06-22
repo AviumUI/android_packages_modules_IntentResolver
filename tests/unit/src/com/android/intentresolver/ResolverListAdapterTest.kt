@@ -965,7 +965,7 @@ class ResolverListAdapterTest {
         val doPostProcessing = true
 
         // Set a predicate to filter out the second package.
-        testSubject.setAppTargetPredicate { dri ->
+        testSubject.getAppTargetLoader().setAppTargetPredicate { dri ->
             dri.resolveInfo.activityInfo.packageName != PKG_NAME_TWO
         }
 

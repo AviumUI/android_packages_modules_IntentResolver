@@ -2034,8 +2034,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                         mChooserMultiProfilePagerAdapter.getActiveListAdapter();
                 if (currentListAdapter != null) {
                     sendImpressionToAppPredictor(info, currentListAdapter);
-                    currentListAdapter.updateModel(info);
-                    currentListAdapter.updateChooserCounts(
+                    currentListAdapter.getAppTargetLoader().updateModel(info);
+                    currentListAdapter.getAppTargetLoader().updateChooserCounts(
                             ri.activityInfo.packageName,
                             targetIntent.getAction(),
                             ri.userHandle);

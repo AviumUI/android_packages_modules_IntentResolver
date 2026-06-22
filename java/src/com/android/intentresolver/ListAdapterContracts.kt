@@ -36,7 +36,19 @@ import kotlin.collections.List
  * functionality of resolving application targets.
  */
 interface ResolverAppTargetLoader {
+    fun getScore(target: DisplayResolveInfo): Float
+
+    fun updateModel(targetInfo: TargetInfo)
+
+    fun updateChooserCounts(packageName: String, action: String, userHandle: UserHandle)
+
     fun rebuildList(doPostProcessing: Boolean): Boolean
+
+    fun destroy()
+
+    fun setAppTargetPredicate(predicate: Predicate<DisplayResolveInfo>)
+
+    val listController: ResolverListController
 }
 
 /** Transient interface to support refactoring of ResolverListAdapter. */
@@ -56,17 +68,7 @@ interface ResolverListAdapterContract {
 
     fun getTargetsInCurrentDisplayList(): ImmutableList<DisplayResolveInfo>
 
-    fun setAppTargetPredicate(predicate: Predicate<DisplayResolveInfo>)
-
     fun hasFilteredItem(): Boolean
-
-    fun getScore(target: DisplayResolveInfo): Float
-
-    fun getScore(targetInfo: TargetInfo): Float
-
-    fun updateModel(targetInfo: TargetInfo)
-
-    fun updateChooserCounts(packageName: String, action: String, userHandle: UserHandle)
 
     fun postListReadyRunnable(doPostProcessing: Boolean, rebuildCompleted: Boolean)
 

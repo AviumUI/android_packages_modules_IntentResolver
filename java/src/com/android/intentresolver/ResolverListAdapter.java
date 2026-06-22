@@ -68,22 +68,17 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     protected final Context mContext;
     protected final LayoutInflater mInflater;
     protected final ResolverListCommunicator mResolverListCommunicator;
-    public final ResolverListController mResolverListController;
 
     private final List<Intent> mIntents;
-    private final Intent[] mInitialIntents;
-    private final List<ResolveInfo> mBaseResolveList;
-    private final PackageManager mPm;
     private final TargetDataLoader mTargetDataLoader;
     private final UserHandle mUserHandle;
     private final Intent mTargetIntent;
 
     private final Set<DisplayResolveInfo> mRequestedIcons = new HashSet<>();
     private final Set<DisplayResolveInfo> mRequestedLabels = new HashSet<>();
-    private final Executor mBgExecutor;
     private final Executor mCallbackExecutor;
     private final AtomicBoolean mDestroyed = new AtomicBoolean();
-    private final ResolverAppTargetLoader mAppTargetLoader = new AppTargetLoader();
+    private final ResolverAppTargetLoader mAppTargetLoader;
 
     private ResolveInfo mLastChosen;
     private DisplayResolveInfo mOtherProfile;
@@ -96,10 +91,6 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     private int mLastChosenPosition = -1;
     private final boolean mFilterLastUsed;
     private boolean mIsTabLoaded;
-    // Represents the UserSpace in which the Initial Intents should be resolved.
-    private final UserHandle mInitialIntentsUserSpace;
-
-    private Predicate<DisplayResolveInfo> mAppTargetPredicate = (target) -> true;
 
     public ResolverListAdapter(
             Context context,
@@ -144,21 +135,27 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
             TargetDataLoader targetDataLoader,
             Executor bgExecutor,
             Executor callbackExecutor) {
+        mAppTargetLoader = new AppTargetLoader(
+                context,
+                payloadIntents,
+                initialIntents,
+                rList,
+                filterLastUsed,
+                resolverListController,
+                userHandle,
+                targetIntent,
+                initialIntentsUserSpace,
+                bgExecutor,
+                callbackExecutor);
         mContext = context;
         mIntents = payloadIntents;
-        mInitialIntents = initialIntents;
-        mBaseResolveList = rList;
         mInflater = LayoutInflater.from(context);
-        mPm = context.getPackageManager();
         mTargetDataLoader = targetDataLoader;
         mDisplayList = new ArrayList<>();
         mFilterLastUsed = filterLastUsed;
-        mResolverListController = resolverListController;
         mUserHandle = userHandle;
         mTargetIntent = targetIntent;
         mResolverListCommunicator = resolverListCommunicator;
-        mInitialIntentsUserSpace = initialIntentsUserSpace;
-        mBgExecutor = bgExecutor;
         mCallbackExecutor = callbackExecutor;
     }
 
@@ -183,11 +180,6 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     @Override
     public int getPlaceholderCount() {
         return mPlaceholderCount;
-    }
-
-    @Override
-    public final void setAppTargetPredicate(Predicate<DisplayResolveInfo> predicate) {
-        mAppTargetPredicate = predicate;
     }
 
     @Nullable
@@ -216,36 +208,6 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     @Override
     public boolean hasFilteredItem() {
         return mFilterLastUsed && mLastChosen != null;
-    }
-
-    @Override
-    public float getScore(DisplayResolveInfo target) {
-        return mResolverListController.getScore(target);
-    }
-
-    /**
-     * Returns the app share score of the given {@code targetInfo}.
-     */
-    @Override
-    public float getScore(TargetInfo targetInfo) {
-        return mResolverListController.getScore(targetInfo);
-    }
-
-    /**
-     * Updates the model about the chosen {@code targetInfo}.
-     */
-    @Override
-    public void updateModel(TargetInfo targetInfo) {
-        mResolverListController.updateModel(targetInfo);
-    }
-
-    /**
-     * Updates the model about Chooser Activity selection.
-     */
-    @Override
-    public void updateChooserCounts(String packageName, String action, UserHandle userHandle) {
-        mResolverListController.updateChooserCounts(
-                packageName, userHandle, action);
     }
 
     @Override
@@ -451,9 +413,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     public void onDestroy() {
         mDestroyed.set(true);
 
-        if (mResolverListController != null) {
-            mResolverListController.destroy();
-        }
+        mAppTargetLoader.destroy();
         mRequestedIcons.clear();
         mRequestedLabels.clear();
     }
@@ -606,6 +566,93 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
     }
 
     private class AppTargetLoader implements ResolverAppTargetLoader {
+        @NonNull
+        private final Context mContext;
+        @NonNull
+        private final ResolverListController mResolverListController;
+        @NonNull
+        private final PackageManager mPm;
+        @Nullable
+        private final List<ResolveInfo> mBaseResolveList;
+        @NonNull
+        private final Intent mTargetIntent;
+        @NonNull
+        private final UserHandle mUserHandle;
+        @NonNull
+        private final List<Intent> mIntents;
+        @NonNull
+        private final Executor mBgExecutor;
+        @NonNull
+        private final Executor mCallbackExecutor;
+        @Nullable
+        private final Intent[] mInitialIntents;
+        private final boolean mFilterLastUsed;
+        // Represents the UserSpace in which the Initial Intents should be resolved.
+        @Nullable
+        private final UserHandle mInitialIntentsUserSpace;
+        private final AtomicBoolean mIsDestroyed = new AtomicBoolean(false);
+
+        private Predicate<DisplayResolveInfo> mAppTargetPredicate = (target) -> true;
+
+        private AppTargetLoader(
+                @NonNull Context context,
+                @NonNull List<Intent> intents,
+                @Nullable Intent[] initialIntents,
+                @Nullable List<ResolveInfo> baseResolveList,
+                boolean filterLastUsed,
+                @NonNull ResolverListController resolverListController,
+                @NonNull UserHandle userHandle,
+                @NonNull Intent targetIntent,
+                @Nullable UserHandle initialIntentsUserSpace,
+                @NonNull Executor bgExecutor,
+                @NonNull Executor callbackExecutor) {
+            mContext = context;
+            mResolverListController = resolverListController;
+            mPm = context.getPackageManager();
+            mBaseResolveList = baseResolveList;
+            mTargetIntent = targetIntent;
+            mUserHandle = userHandle;
+            mIntents = intents;
+            mBgExecutor = bgExecutor;
+            mCallbackExecutor = callbackExecutor;
+            mInitialIntents = initialIntents;
+            mInitialIntentsUserSpace = initialIntentsUserSpace;
+            mFilterLastUsed = filterLastUsed;
+        }
+
+        @Override
+        public float getScore(DisplayResolveInfo target) {
+            return mResolverListController.getScore(target);
+        }
+
+        /**
+         * Updates the model about the chosen {@code targetInfo}.
+         */
+        @Override
+        public void updateModel(TargetInfo targetInfo) {
+            mResolverListController.updateModel(targetInfo);
+        }
+
+        @Override
+        @NonNull
+        public ResolverListController getListController() {
+            return mResolverListController;
+        }
+
+        /**
+         * Updates the model about Chooser Activity selection.
+         */
+        @Override
+        public void updateChooserCounts(String packageName, String action, UserHandle userHandle) {
+            mResolverListController.updateChooserCounts(
+                    packageName, userHandle, action);
+        }
+
+        @Override
+        public final void setAppTargetPredicate(Predicate<DisplayResolveInfo> predicate) {
+            mAppTargetPredicate = predicate;
+        }
+
         /**
          * Rebuild the list of resolvers. When rebuilding is complete, queue the {@code
          * onPostListReady} callback on the callback executor with {@code rebuildCompleted} true.
@@ -685,6 +732,13 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
                     finishRebuildingListWithFilteredResults(currentResolveList, doPostProcessing);
             Trace.endSection();
             return result;
+        }
+
+        @Override
+        public void destroy() {
+            if (mIsDestroyed.compareAndSet(false, true)) {
+                mResolverListController.destroy();
+            }
         }
 
         /**
@@ -879,7 +933,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
             // Send an "incomplete" list-ready while the async task is running.
             postListReadyRunnable(doPostProcessing, /* rebuildCompleted */ false);
             mBgExecutor.execute(() -> {
-                if (isDestroyed()) {
+                if (mIsDestroyed.get()) {
                     return;
                 }
                 List<ResolvedComponentInfo> sortedComponents = null;
