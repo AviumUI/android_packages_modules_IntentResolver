@@ -56,8 +56,6 @@ interface ResolverListAdapterContract {
 
     fun getTargetsInCurrentDisplayList(): ImmutableList<DisplayResolveInfo>
 
-    fun setPlaceholderCount(count: Int)
-
     fun setAppTargetPredicate(predicate: Predicate<DisplayResolveInfo>)
 
     fun hasFilteredItem(): Boolean
@@ -89,10 +87,6 @@ interface ResolverListAdapterContract {
     fun isDestroyed(): Boolean
 
     fun loadFilteredItemIconTaskAsync(iconView: ImageView)
-
-    fun getResolversForUser(
-        userHandle: UserHandle
-    ): List<@JvmSuppressWildcards ResolvedComponentInfo>
 
     fun markTabLoaded()
 
