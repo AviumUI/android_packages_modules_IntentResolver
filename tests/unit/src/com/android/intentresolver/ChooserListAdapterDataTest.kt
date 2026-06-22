@@ -109,7 +109,7 @@ class ChooserListAdapterDataTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         assertThat(testSubject.displayResolveInfoCount).isEqualTo(0)
@@ -159,7 +159,7 @@ class ChooserListAdapterDataTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         assertThat(testSubject.displayResolveInfoCount).isEqualTo(0)

@@ -95,6 +95,8 @@ interface ResolverListAdapterContract : ResolverAppTargetLoader {
     ): List<@JvmSuppressWildcards ResolvedComponentInfo>
 
     fun markTabLoaded()
+
+    fun getAppTargetLoader(): ResolverAppTargetLoader
 }
 
 interface ChooserAppTargetLoader : ResolverAppTargetLoader
@@ -144,4 +146,6 @@ interface ChooserListAdapterContract : ResolverListAdapterContract, ChooserAppTa
     fun getBaseScore(target: DisplayResolveInfo?, isShortcutResult: Boolean): Float
 
     fun completeServiceTargetLoading()
+
+    override fun getAppTargetLoader(): ChooserAppTargetLoader
 }
