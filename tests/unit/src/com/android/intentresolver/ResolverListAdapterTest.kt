@@ -96,7 +96,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
@@ -138,7 +138,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(0)
@@ -179,7 +179,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
@@ -222,7 +222,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(resolvedTargets.size)
@@ -291,7 +291,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         val placeholderCount = resolvedTargets.size - (if (useLayoutWithDefaults) 1 else 0)
@@ -357,7 +357,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = false
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         val placeholderCount = resolvedTargets.size - 1
@@ -416,7 +416,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isTrue()
         assertThat(testSubject.count).isEqualTo(1)
@@ -470,7 +470,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
@@ -520,7 +520,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
@@ -574,7 +574,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
@@ -620,7 +620,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
@@ -667,7 +667,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         val placeholderCount = resolvedTargets.size - 1
@@ -733,7 +733,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = true
 
-        val isLoaded = testSubject.rebuildList(doPostProcessing)
+        val isLoaded = testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         assertThat(isLoaded).isFalse()
         val placeholderCount = resolvedTargets.size - 1
@@ -784,7 +784,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = false
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         verify(communicator).onPostListReady(testSubject, doPostProcessing, true)
     }
@@ -823,7 +823,7 @@ class ResolverListAdapterTest {
             )
         val doPostProcessing = false
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         backgroundExecutor.runUntilIdle()
 
@@ -867,7 +867,7 @@ class ResolverListAdapterTest {
                 queuedCallbacksExecutor,
             )
         val doPostProcessing = false
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         // Finish all the background work (enqueueing both the "partial" and "complete" progress
         // callbacks) before dequeueing either callback.
@@ -919,7 +919,7 @@ class ResolverListAdapterTest {
                 queuedCallbacksExecutor,
             )
         val doPostProcessing = false
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
 
         // Finish all the background work (enqueueing both the "partial" and "complete" progress
         // callbacks) before dequeueing either callback.
@@ -965,11 +965,11 @@ class ResolverListAdapterTest {
         val doPostProcessing = true
 
         // Set a predicate to filter out the second package.
-        testSubject.setAppTargetPredicate { dri ->
+        testSubject.getAppTargetLoader().setAppTargetPredicate { dri ->
             dri.resolveInfo.activityInfo.packageName != PKG_NAME_TWO
         }
 
-        testSubject.rebuildList(doPostProcessing)
+        testSubject.getAppTargetLoader().rebuildList(doPostProcessing)
         backgroundExecutor.runUntilIdle()
 
         // Verify that one target was filtered out from the display list.

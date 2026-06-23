@@ -605,7 +605,7 @@ public class MultiProfilePagerAdapter<
             activeListAdapter.postListReadyRunnable(doPostProcessing, /* rebuildCompleted */ true);
             return false;
         }
-        return activeListAdapter.rebuildList(doPostProcessing);
+        return activeListAdapter.getAppTargetLoader().rebuildList(doPostProcessing);
     }
 
     private boolean shouldSkipRebuild(ListAdapterT activeListAdapter) {
