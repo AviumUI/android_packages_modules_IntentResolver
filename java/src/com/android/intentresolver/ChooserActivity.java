@@ -261,6 +261,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     @Inject public UserInteractor mUserInteractor;
     @Inject @Background public CoroutineDispatcher mBackgroundDispatcher;
+    @Inject @Background public ExecutorService mBackgroundExecutor;
     @Inject public ChooserHelper mChooserHelper;
     @Inject public EventLog mEventLog;
     @Inject @AppPredictionAvailable public boolean mAppPredictionAvailable;
@@ -301,8 +302,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
 
     private SharedPreferences mPinnedSharedPrefs;
     private static final String PINNED_SHARED_PREFS_NAME = "chooser_pin_settings";
-
-    private final ExecutorService mBackgroundThreadPoolExecutor = Executors.newFixedThreadPool(5);
 
     private int mScrollStatus = SCROLL_STATUS_IDLE;
 
@@ -478,8 +477,6 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 mViewModel.getInteractiveSessionInteractor().endSession();
             }
         }
-
-        mBackgroundThreadPoolExecutor.shutdownNow();
 
         destroyProfileRecords();
     }
@@ -2232,8 +2229,8 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                     appPredictor,
                     userHandle,
                     getEventLog(),
-                    mNearbyShare.orElse(null)
-            );
+                    mNearbyShare.orElse(null),
+                    mBackgroundExecutor);
         } else {
             resolverComparator =
                     new ResolverRankerServiceResolverComparator(

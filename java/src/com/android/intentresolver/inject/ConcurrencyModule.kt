@@ -24,6 +24,9 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadFactory
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +51,21 @@ object ConcurrencyModule {
         CoroutineScope(SupervisorJob() + mainDispatcher)
 
     @Provides @Background fun backgroundDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    @Singleton
+    @Background
+    fun backgroundExecutor(): ExecutorService {
+        val defaultThreadfactory = Executors.defaultThreadFactory()
+        return Executors.newCachedThreadPool(
+            ThreadFactory { r ->
+                defaultThreadfactory.newThread {
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                    r.run()
+                }
+            }
+        )
+    }
 
     @Provides
     @Singleton
