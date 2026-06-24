@@ -313,6 +313,13 @@ public class ChooserListAdapter extends ResolverListAdapter {
         return mIsInitialAppTargetLoad;
     }
 
+    /**
+     * Returns whether there are targets to load in alpha targets row.
+     */
+    public boolean hasAlphaTargets() {
+        return (getCallerTargetCount() + getDisplayResolveInfoCount()) > mMaxRankedTargets;
+    }
+
     private void markAppTargetsLoaded() {
         mAppTargetsReady = true;
         mIsInitialAppTargetLoad = false;

@@ -2498,7 +2498,12 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 }
                 rowsToShow--;
             }
-            if (appTargetsPeekOut() && gridAdapter.getRowCount() > availableRows) {
+            // Add offset when there are more rows to show.
+            // Also, check if there will be targets to display in all targets row before even
+            // collecting all app targets in background thread.
+            if (appTargetsPeekOut()
+                    && (gridAdapter.getRowCount() > availableRows
+                            || gridAdapter.getListAdapter().hasAlphaTargets())) {
                 offset += (int) (height * 0.3f);
             }
         } else {
