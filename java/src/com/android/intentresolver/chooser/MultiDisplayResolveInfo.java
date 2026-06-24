@@ -20,7 +20,6 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.UserHandle;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -135,11 +134,6 @@ public class MultiDisplayResolveInfo extends DisplayResolveInfo {
                 "ChooserActivity",
                 "retrieving ResolvedComponentName from an unselected MultiDisplayResolveInfo");
         return super.getResolvedComponentName();
-    }
-
-    @Override
-    public boolean startAsUser(Activity activity, Bundle options, UserHandle user) {
-        return mTargetInfos.get(mSelected).startAsUser(activity, options, user);
     }
 
     @Override

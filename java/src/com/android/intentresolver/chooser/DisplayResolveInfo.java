@@ -23,7 +23,6 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
-import android.os.UserHandle;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -208,20 +207,6 @@ public class DisplayResolveInfo implements TargetInfo {
         TargetInfo.refreshIntentCreatorToken(mResolvedIntent);
         activity.startActivityAsCaller(mResolvedIntent, options, false, userId);
         return true;
-    }
-
-    @Override
-    public boolean startAsUser(Activity activity, Bundle options, UserHandle user) {
-        TargetInfo.prepareIntentForCrossProfileLaunch(mResolvedIntent, user.getIdentifier());
-        TargetInfo.refreshIntentCreatorToken(mResolvedIntent);
-        // TODO: is this equivalent to `startActivityAsCaller` with `ignoreTargetSecurity=true`? If
-        // so, we can consolidate on the one API method to show that this flag is the only
-        // distinction between `startAsCaller` and `startAsUser`. We can even bake that flag into
-        // the `TargetActivityStarter` upfront since it just reflects our "safe forwarding mode" --
-        // which is constant for the duration of our lifecycle, leaving clients no other
-        // responsibilities in this logic.
-        activity.startActivityAsUser(mResolvedIntent, options, user);
-        return false;
     }
 
     @Override

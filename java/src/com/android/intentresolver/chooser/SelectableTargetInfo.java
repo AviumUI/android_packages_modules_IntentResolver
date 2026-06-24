@@ -25,7 +25,6 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
 import android.graphics.drawable.Icon;
 import android.os.Bundle;
-import android.os.UserHandle;
 import android.provider.DeviceConfig;
 import android.service.chooser.ChooserTarget;
 import android.text.SpannableStringBuilder;
@@ -51,9 +50,7 @@ public final class SelectableTargetInfo extends ChooserTargetInfo {
     }
 
     private interface TargetActivityStarter {
-        boolean start(Activity activity, Bundle options);
         boolean startAsCaller(Activity activity, Bundle options, int userId);
-        boolean startAsUser(Activity activity, Bundle options, UserHandle user);
     }
 
     private static final String HASHED_STRING_CACHE_TAG = "ChooserActivity";  // For legacy reasons.
@@ -216,11 +213,6 @@ public final class SelectableTargetInfo extends ChooserTargetInfo {
 
         mActivityStarter = new TargetActivityStarter() {
             @Override
-            public boolean start(Activity activity, Bundle options) {
-                throw new RuntimeException("ChooserTargets should be started as caller.");
-            }
-
-            @Override
             public boolean startAsCaller(Activity activity, Bundle options, int userId) {
                 final Intent intent = mBaseIntentToSend;
                 if (intent == null) {
@@ -243,11 +235,6 @@ public final class SelectableTargetInfo extends ChooserTargetInfo {
                                 .equals(getChooserTargetComponentName().getPackageName());
                 activity.startActivityAsCaller(intent, options, ignoreTargetSecurity, userId);
                 return true;
-            }
-
-            @Override
-            public boolean startAsUser(Activity activity, Bundle options, UserHandle user) {
-                throw new RuntimeException("ChooserTargets should be started as caller.");
             }
         };
     }
@@ -335,11 +322,6 @@ public final class SelectableTargetInfo extends ChooserTargetInfo {
     @Override
     public boolean startAsCaller(Activity activity, Bundle options, int userId) {
         return mActivityStarter.startAsCaller(activity, options, userId);
-    }
-
-    @Override
-    public boolean startAsUser(Activity activity, Bundle options, UserHandle user) {
-        return mActivityStarter.startAsUser(activity, options, user);
     }
 
     @Nullable

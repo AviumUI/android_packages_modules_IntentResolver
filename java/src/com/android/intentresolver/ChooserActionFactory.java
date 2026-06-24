@@ -305,7 +305,7 @@ public final class ChooserActionFactory implements ChooserContentPreviewUi.Actio
         String originalAction = originalIntent.getAction();
         if (Intent.ACTION_SEND.equals(originalAction)) {
             if (resolveIntent.getData() == null) {
-                Uri uri = resolveIntent.getParcelableExtra(Intent.EXTRA_STREAM);
+                Uri uri = resolveIntent.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
                 if (uri != null) {
                     String mimeType = context.getContentResolver().getType(uri);
                     resolveIntent.setDataAndType(uri, mimeType);
