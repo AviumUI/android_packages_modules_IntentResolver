@@ -78,7 +78,6 @@ public final class ChooserRefinementManager extends ViewModel {
      * A token for the completion of a refinement process that can be consumed exactly once.
      */
     public static class RefinementCompletion {
-        private TargetInfo mTargetInfo;
         private boolean mConsumed;
         private final RefinementType mType;
 

@@ -21,7 +21,6 @@ import android.view.View;
 import androidx.annotation.Nullable;
 
 import com.android.intentresolver.ChooserListAdapter;
-import com.android.intentresolver.ResolverListAdapter;
 
 import java.util.function.Consumer;
 
@@ -33,8 +32,6 @@ import java.util.function.Consumer;
  * and {@link ChooserGridAdapter#VIEW_TYPE_AZ_LABEL}.
  */
 public final class ItemViewHolder extends ViewHolderBase {
-    private final ResolverListAdapter.ViewHolder mWrappedViewHolder;
-
     private int mListPosition = ChooserListAdapter.NO_POSITION;
 
     public ItemViewHolder(
@@ -43,8 +40,6 @@ public final class ItemViewHolder extends ViewHolderBase {
             @Nullable Consumer<Integer> onClick,
             @Nullable Consumer<Integer> onLongClick) {
         super(itemView, viewType);
-        mWrappedViewHolder = new ResolverListAdapter.ViewHolder(itemView);
-
         if (onClick != null) {
             itemView.setOnClickListener(v -> onClick.accept(mListPosition));
         }
