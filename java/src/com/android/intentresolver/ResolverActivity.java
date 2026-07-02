@@ -1366,7 +1366,6 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                 });
 
         findViewById(R.id.button_open).setOnClickListener(v -> {
-            Intent intent = otherProfileResolveInfo.getResolvedIntent();
             safelyStartActivityAsUser(otherProfileResolveInfo, inactiveAdapter.getUserHandle());
             finish();
         });
@@ -1418,7 +1417,7 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
      * @return <code>true</code> if the activity is finishing and creation should halt.
      */
     final boolean postRebuildListInternal(boolean rebuildCompleted) {
-        int count = mMultiProfilePagerAdapter.getActiveListAdapter().getUnfilteredCount();
+        mMultiProfilePagerAdapter.getActiveListAdapter().getUnfilteredCount();
 
         // We only rebuild asynchronously when we have multiple elements to sort. In the case where
         // we're already done, we can check if we should auto-launch immediately.
