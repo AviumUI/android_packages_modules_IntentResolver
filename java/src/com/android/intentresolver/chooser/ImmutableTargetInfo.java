@@ -41,8 +41,6 @@ import java.util.List;
  * creating a new instance (e.g., via {@link ImmutableTargetInfo#toBuilder()}).
  */
 public final class ImmutableTargetInfo implements TargetInfo {
-    private static final String TAG = "TargetInfo";
-
     /** Delegate interface to implement {@link TargetInfo#getHashedTargetIdForMetrics}. */
     public interface TargetHashProvider {
         /** Request a hash for the specified {@code target}. */
