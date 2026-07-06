@@ -2164,7 +2164,7 @@ public class ChooserActivityTest {
         // set caller-provided target
         Intent chooserIntent = Intent.createChooser(createSendTextIntent(), null);
         String callerTargetLabel = "Caller Target";
-        ChooserTarget[] targets = new ChooserTarget[] {
+        ChooserTarget[] targets = {
                 new ChooserTarget(
                         callerTargetLabel,
                         Icon.createWithBitmap(createBitmap()),
