@@ -901,7 +901,7 @@ public class ResolverActivityTest {
         when(sOverrides.resolverListController.getLastChosen())
                 .thenReturn(resolvedComponentInfos.get(0).getResolveInfoAt(0));
 
-        final ResolverWrapperActivity activity = mActivityRule.launchActivity(sendIntent);
+        mActivityRule.launchActivity(sendIntent);
         waitForIdle();
 
         // Confirm that the button bar is disabled by default
