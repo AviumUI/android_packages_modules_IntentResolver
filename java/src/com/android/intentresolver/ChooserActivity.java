@@ -280,7 +280,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     @Inject public ShareResultSenderFactory mShareResultSenderFactory;
     @Inject public ActivityModelRepository mActivityModelRepository;
     @Inject public DrawerUiModeController mDrawerUiModeController;
-    @Inject public Lazy<TapShareNotificationViewFactory> mTapShareNotificationFactory;
+    @Inject public TapShareNotificationViewFactory mTapShareNotificationFactory;
 
     private ActivityModel mActivityModel;
     private ChooserRequest mRequest;
@@ -2791,7 +2791,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
                 ViewGroup contentPreviewView = createContentPreviewView(contentPreviewContainer);
                 contentPreviewContainer.addView(contentPreviewView);
                 if (tapToShare() && tapShareNotification()) {
-                    View notification = mTapShareNotificationFactory.get().create();
+                    View notification = mTapShareNotificationFactory.create();
                     contentPreviewContainer.addView(notification);
                 }
                 View divider = getLayoutInflater().inflate(
