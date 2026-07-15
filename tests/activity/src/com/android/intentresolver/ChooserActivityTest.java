@@ -50,6 +50,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -3511,6 +3512,33 @@ public class ChooserActivityTest {
 
         assertThat(selectedTarget.get()).isNotNull();
         assertThat(selectedTarget.get()).isEqualTo(groupedTargets.get(0).getResolveInfoAt(0));
+    }
+
+    @Test
+    public void testRecreationWithoutInitialSavedStateAccessDoesNotCrash() throws Throwable {
+        Intent sendIntent = createSendTextIntent();
+        List<ResolvedComponentInfo> resolvedComponentInfos = createResolvedComponentsForTest(2);
+
+        ChooserListController personalController =
+                ChooserActivityOverrideData.getInstance().resolverListController;
+        when(personalController.getResolversForIntentAsUser(
+                anyBoolean(),
+                any(),
+                eq(PERSONAL_USER_HANDLE)))
+                .thenReturn(new ArrayList<>())
+                .thenReturn(new ArrayList<>(resolvedComponentInfos));
+
+        final ChooserWrapperActivity activity =
+                mActivityRule.launchActivity(Intent.createChooser(sendIntent, null));
+        waitForIdle();
+
+        assertThat(activity.getAdapter().getCount(), is(0));
+
+        mActivityRule.runOnUiThread(() -> activity.recreate());
+        waitForIdle();
+
+        onView(withText("activity_name0")).check(matches(isDisplayed()));
+        onView(withText("activity_name1")).check(matches(isDisplayed()));
     }
 
     private SparseArray<Pair<ShortcutLoader, Consumer<ShortcutLoader.Result>>>
