@@ -296,9 +296,11 @@ constructor(
         // for direct share targets. After ShareSheet is refactored we should use the
         // ShareShortcutInfos directly.
         val resultRecords: MutableList<ShortcutResultInfo> = ArrayList()
+        var resultShortcutCount = 0
         for (displayResolveInfo in appTargets) {
-            val matchingShortcuts =
-                shortcuts.filter { it.targetComponent == displayResolveInfo.resolvedComponentName }
+            val matchingShortcuts = shortcuts.filter {
+                it.targetComponent == displayResolveInfo.resolvedComponentName
+            }
             if (matchingShortcuts.isEmpty()) continue
             val chooserTargets =
                 shortcutToChooserTargetConverter.convertToChooserTarget(
@@ -310,7 +312,12 @@ constructor(
                 )
             val resultRecord = ShortcutResultInfo(displayResolveInfo, chooserTargets)
             resultRecords.add(resultRecord)
+            resultShortcutCount += chooserTargets.size
         }
+        Log.d(
+            TAG,
+            "[$id] filter shortcuts; app target count: ${appTargets.size}, shortcuts count: ${shortcuts.size} -> $resultShortcutCount",
+        )
         return Result(
             appTargets,
             resultRecords.toTypedArray(),
@@ -356,10 +363,7 @@ constructor(
     }
 
     /** Shortcuts grouped by app. */
-    class ShortcutResultInfo(
-        val appTarget: DisplayResolveInfo,
-        val shortcuts: List<ChooserTarget?>,
-    )
+    class ShortcutResultInfo(val appTarget: DisplayResolveInfo, val shortcuts: List<ChooserTarget?>)
 
     private class ShortcutsAppTargetsPair(
         val shortcuts: List<ShareShortcutInfo>,
@@ -405,6 +409,7 @@ constructor(
                             android.security.Flags.appLockCore() &&
                             isPackageAppLockEnabled(packageName))
                 }
+                .onFailure { Log.w(TAG, "failed to check package \"$packageName\" status", it) }
                 .getOrDefault(false)
         }
 
