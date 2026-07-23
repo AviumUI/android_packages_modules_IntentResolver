@@ -254,7 +254,7 @@ public class ResolverActivityTest {
 
         // The other entry is filtered to the last used slot
         assertThat(activity.getAdapter().getCount(), is(1));
-        assertThat(activity.getAdapter().getPlaceholderCount(), is(1));
+        assertThat(activity.getAdapter().getPlaceholderCount(), is(0));
 
         ResolveInfo[] chosen = new ResolveInfo[1];
         sOverrides.onSafelyStartInternalCallback = result -> {
@@ -819,7 +819,7 @@ public class ResolverActivityTest {
         // The other entry is filtered to the last used slot
         assertThat(activity.getAdapter().hasFilteredItem(), is(false));
         assertThat(activity.getAdapter().getCount(), is(2));
-        assertThat(activity.getAdapter().getPlaceholderCount(), is(2));
+        assertThat(activity.getAdapter().getPlaceholderCount(), is(0));
     }
 
     @Test
@@ -883,7 +883,7 @@ public class ResolverActivityTest {
 
         assertThat(activity.getAdapter().hasFilteredItem(), is(false));
         assertThat(activity.getAdapter().getCount(), is(2));
-        assertThat(activity.getAdapter().getPlaceholderCount(), is(2));
+        assertThat(activity.getAdapter().getPlaceholderCount(), is(0));
     }
 
     @Test
