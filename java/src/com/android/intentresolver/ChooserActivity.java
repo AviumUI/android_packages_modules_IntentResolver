@@ -925,12 +925,19 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         List<Intent> newAltIntents = newChooserRequest.getAdditionalTargets();
         List<ComponentName> oldExcluded = oldChooserRequest.getFilteredComponentNames();
         List<ComponentName> newExcluded = newChooserRequest.getFilteredComponentNames();
+        List<ChooserTarget> oldCallerTargets = oldChooserRequest.getCallerChooserTargets();
+        List<ChooserTarget> newCallerTargets = newChooserRequest.getCallerChooserTargets();
 
-        // TODO: a workaround for the unnecessary target reloading caused by multiple flow updates -
-        //  an artifact of the current implementation; revisit.
-        return !oldTargetIntent.equals(newTargetIntent)
-                || !oldAltIntents.equals(newAltIntents)
-                || !oldExcluded.equals(newExcluded);
+        // simply compare the old and the new versions given how the
+        // `UpdateChooserRequestInteractor` and the `ChooserRequest.updateWith` extension function
+        // works: the old object is copied over into the new ChooserRequest instance if there were
+        // no updateds from the app.
+        boolean targetChanged = !oldTargetIntent.equals(newTargetIntent);
+        boolean altChanged = !oldAltIntents.equals(newAltIntents);
+        boolean excludedChanged = !oldExcluded.equals(newExcluded);
+        boolean callerTargetsChanged = !oldCallerTargets.equals(newCallerTargets);
+
+        return targetChanged || altChanged || excludedChanged || callerTargetsChanged;
     }
 
     private void recreatePagerAdapter() {
@@ -1862,7 +1869,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
         if (!callerTargets.isEmpty()) {
             adapter.addServiceResults(
                     /* origTarget */ null,
-                    new ArrayList<>(mRequest.getCallerChooserTargets()),
+                    new ArrayList<>(callerTargets),
                     /*isShortcutResult = */ false,
                     /* directShareShortcutInfoCache */ Collections.emptyMap(),
                     /* directShareAppTargetCache */ Collections.emptyMap());
