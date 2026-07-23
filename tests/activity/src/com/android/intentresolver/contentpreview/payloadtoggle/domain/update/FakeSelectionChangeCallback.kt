@@ -21,5 +21,6 @@ import com.android.intentresolver.contentpreview.payloadtoggle.domain.model.Shar
 
 /** Fake no-op [SelectionChangeCallback]. */
 class FakeSelectionChangeCallback : SelectionChangeCallback {
-    override suspend fun onSelectionChanged(targetIntent: Intent): ShareouselUpdate? = null
+    var replyWith: ShareouselUpdate? = null
+    override suspend fun onSelectionChanged(targetIntent: Intent): ShareouselUpdate? = replyWith
 }
