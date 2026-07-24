@@ -23,10 +23,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.Color
+import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Bundle
 import android.os.UserHandle
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.DeviceConfig
+import android.service.chooser.ChooserTarget
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.AndroidComposeUiTestEnvironment
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -51,6 +54,8 @@ import com.android.intentresolver.contentpreview.payloadtoggle.domain.cursor.Fak
 import com.android.intentresolver.contentpreview.payloadtoggle.domain.cursor.PayloadToggle
 import com.android.intentresolver.contentpreview.payloadtoggle.domain.cursor.PayloadToggleCursorResolver
 import com.android.intentresolver.contentpreview.payloadtoggle.domain.model.CursorRow
+import com.android.intentresolver.contentpreview.payloadtoggle.domain.model.ShareouselUpdate
+import com.android.intentresolver.contentpreview.payloadtoggle.domain.model.ValueUpdate
 import com.android.intentresolver.contentpreview.payloadtoggle.domain.update.FakeSelectionChangeCallback
 import com.android.intentresolver.contentpreview.payloadtoggle.domain.update.SelectionChangeCallback
 import com.android.intentresolver.contentpreview.payloadtoggle.domain.update.SelectionChangeCallbackModule
@@ -300,6 +305,113 @@ class ChooserActivityShareouselTest() {
         }
     }
 
+    @Test
+    fun test_payloadSelectionChange_updatesCallerTargets() {
+        val callerTargetLabel = "Dynamic Target"
+        val newCallerTarget =
+            ChooserTarget(
+                callerTargetLabel,
+                Icon.createWithBitmap(createBitmap(100, 100, Color.RED)),
+                0.1f,
+                ComponentName(PACKAGE, IMAGE_ACTIVITY),
+                Bundle(),
+            )
+        val update = ShareouselUpdate(callerTargets = ValueUpdate.Value(listOf(newCallerTarget)))
+        (selectionChangeCallback as FakeSelectionChangeCallback).replyWith = update
+
+        fakeCursorResolver.setUris(count = 2, startPosition = 0)
+
+        launchActivityWithComposeTestEnv(makeItemUri("0", DEFAULT_MIME_TYPE), DEFAULT_MIME_TYPE) {
+            assertThat(activity!!.getAdapter().getSelectableServiceTargetCount()).isEqualTo(0)
+
+            scrollToPosition(1)
+            tapOnItem(makeItemUri("1", DEFAULT_MIME_TYPE))
+
+            val adapter = activity!!.getAdapter()
+            assertThat(adapter.getSelectableServiceTargetCount()).isEqualTo(1)
+            assertThat(adapter.getItem(0)?.displayLabel).isEqualTo(callerTargetLabel)
+        }
+    }
+
+    @Test
+    fun test_launchedWithCallerTarget_payloadSelectionChange_updatesCallerTargets() {
+        val initialCallerTargetLabel = "Initial Caller Target"
+        val initialCallerTarget =
+            ChooserTarget(
+                initialCallerTargetLabel,
+                Icon.createWithBitmap(createBitmap(100, 100, Color.BLUE)),
+                0.5f,
+                ComponentName(PACKAGE, IMAGE_ACTIVITY),
+                Bundle(),
+            )
+
+        val newCallerTargetLabel = "New Dynamic Caller Target"
+        val newCallerTarget =
+            ChooserTarget(
+                newCallerTargetLabel,
+                Icon.createWithBitmap(createBitmap(100, 100, Color.RED)),
+                0.5f,
+                ComponentName(PACKAGE, IMAGE_ACTIVITY),
+                Bundle(),
+            )
+
+        val update = ShareouselUpdate(callerTargets = ValueUpdate.Value(listOf(newCallerTarget)))
+        (selectionChangeCallback as FakeSelectionChangeCallback).replyWith = update
+
+        fakeCursorResolver.setUris(count = 2, startPosition = 0)
+
+        launchActivityWithComposeTestEnv(
+            initialItem = makeItemUri("0", DEFAULT_MIME_TYPE),
+            mimeType = DEFAULT_MIME_TYPE,
+            initialCallerTargets = arrayOf(initialCallerTarget),
+        ) {
+            assertThat(activity!!.getAdapter().getSelectableServiceTargetCount()).isEqualTo(1)
+            assertThat(activity!!.getAdapter().getItem(0)?.displayLabel)
+                .isEqualTo(initialCallerTargetLabel)
+
+            scrollToPosition(1)
+            tapOnItem(makeItemUri("1", DEFAULT_MIME_TYPE))
+
+            val newAdapter = activity!!.getAdapter()
+            assertThat(newAdapter.getSelectableServiceTargetCount()).isEqualTo(1)
+            assertThat(newAdapter.getItem(0)?.displayLabel).isEqualTo(newCallerTargetLabel)
+        }
+    }
+
+    @Test
+    fun test_launchedWithCallerTarget_payloadSelectionChange_removesCallerTargets() {
+        val initialCallerTargetLabel = "Initial Caller Target"
+        val initialCallerTarget =
+            ChooserTarget(
+                initialCallerTargetLabel,
+                Icon.createWithBitmap(createBitmap(100, 100, Color.BLUE)),
+                0.5f,
+                ComponentName(PACKAGE, IMAGE_ACTIVITY),
+                Bundle(),
+            )
+
+        val update = ShareouselUpdate(callerTargets = ValueUpdate.Value(emptyList()))
+        (selectionChangeCallback as FakeSelectionChangeCallback).replyWith = update
+
+        fakeCursorResolver.setUris(count = 2, startPosition = 0)
+
+        launchActivityWithComposeTestEnv(
+            initialItem = makeItemUri("0", DEFAULT_MIME_TYPE),
+            mimeType = DEFAULT_MIME_TYPE,
+            initialCallerTargets = arrayOf(initialCallerTarget),
+        ) {
+            assertThat(activity!!.getAdapter().getSelectableServiceTargetCount()).isEqualTo(1)
+            assertThat(activity!!.getAdapter().getItem(0)?.displayLabel)
+                .isEqualTo(initialCallerTargetLabel)
+
+            scrollToPosition(1)
+            tapOnItem(makeItemUri("1", DEFAULT_MIME_TYPE))
+
+            val newAdapter = activity!!.getAdapter()
+            assertThat(newAdapter.getSelectableServiceTargetCount()).isEqualTo(0)
+        }
+    }
+
     private fun setBitmaps(mimeTypes: Map<Int, String>) {
         arrayOf(Color.RED, Color.GREEN, Color.BLUE).forEachIndexed { i, color ->
             fakeImageLoader.setBitmap(
@@ -312,6 +424,7 @@ class ChooserActivityShareouselTest() {
     private fun launchActivityWithComposeTestEnv(
         initialItem: Uri,
         mimeType: String,
+        initialCallerTargets: Array<ChooserTarget>? = null,
         block: AndroidComposeUiTest<ChooserWrapperActivity>.() -> Unit,
     ) {
         val sendIntent =
@@ -337,6 +450,9 @@ class ChooserActivityShareouselTest() {
                 )
                 putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false)
                 putExtra(Intent.EXTRA_CHOOSER_FOCUSED_ITEM_POSITION, 0)
+                if (initialCallerTargets != null) {
+                    putExtra(Intent.EXTRA_CHOOSER_TARGETS, initialCallerTargets)
+                }
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         val activityRef = AtomicReference<ChooserWrapperActivity?>()
