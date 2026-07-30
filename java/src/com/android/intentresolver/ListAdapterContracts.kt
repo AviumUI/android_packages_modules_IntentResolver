@@ -31,6 +31,30 @@ import com.google.common.collect.ImmutableList
 import java.util.function.Predicate
 import kotlin.collections.List
 
+interface ResolverAppTargetLoaderCallback {
+    /** Invoked while the app targets are being loaded. */
+    fun onTargetsLoading()
+
+    /** Invoked when the set of targets has been resolved but has not yet been processed. */
+    fun onTargetsResolved(
+        targetCount: Int,
+        unfilteredResolveList: List<ResolvedComponentInfo>?,
+        lastChosen: ResolveInfo?,
+        otherProfile: DisplayResolveInfo?,
+        doPostProcessing: Boolean,
+    )
+
+    /** Invoked once the set of targets has been processed. */
+    fun onTargetsReady(
+        displayList: List<@JvmSuppressWildcards DisplayResolveInfo>,
+        unfilteredResolveList: List<ResolvedComponentInfo>?,
+        lastChosen: ResolveInfo?,
+        otherProfile: DisplayResolveInfo?,
+        lastChosenPosition: Int,
+        doPostProcessing: Boolean,
+    )
+}
+
 /**
  * Transient interface to support refactoring of ResolverListAdapter. Captures the existing
  * functionality of resolving application targets.
@@ -49,6 +73,10 @@ interface ResolverAppTargetLoader {
     fun setAppTargetPredicate(predicate: Predicate<DisplayResolveInfo>)
 
     val listController: ResolverListController
+
+    fun setCallback(callback: ResolverAppTargetLoaderCallback)
+
+    fun resetCallback()
 }
 
 /** Transient interface to support refactoring of ResolverListAdapter. */

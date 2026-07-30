@@ -935,5 +935,15 @@ public class ChooserListAdapter extends ResolverListAdapter implements ChooserLi
         public void setAppTargetPredicate(@NotNull Predicate<DisplayResolveInfo> predicate) {
             mResolverAppTargetLoader.setAppTargetPredicate(predicate);
         }
+
+        @Override
+        public void setCallback(@NotNull ResolverAppTargetLoaderCallback callback) {
+            mResolverAppTargetLoader.setCallback(callback);
+        }
+
+        @Override
+        public void resetCallback() {
+            mResolverAppTargetLoader.resetCallback();
+        }
     }
 }
