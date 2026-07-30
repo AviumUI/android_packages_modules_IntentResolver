@@ -974,6 +974,70 @@ class ResolverListAdapterTest {
         assertThat(testSubject.unfilteredResolveList).containsExactlyElementsIn(resolvedTargets)
     }
 
+    @Test
+    fun rebuildList_overlappingRequests_supersededRequestIsIgnored() {
+        val targetsFirst =
+            createResolvedComponents(
+                ComponentName(PKG_NAME, CLASS_NAME),
+                ComponentName(PKG_NAME_TWO, CLASS_NAME),
+            )
+        val targetsSecond =
+            createResolvedComponents(
+                ComponentName(PKG_NAME_THREE, CLASS_NAME),
+                ComponentName(PKG_NAME, CLASS_NAME),
+            )
+
+        resolverListController.stub {
+            on { filterIneligibleActivities(any(), any()) } doReturn null
+            on { filterLowPriority(any(), any()) } doReturn null
+            on { getResolversForIntentAsUser(true, payloadIntents, userHandle) } doReturn
+                ArrayList(targetsFirst)
+        }
+
+        val testSubject =
+            ResolverListAdapter(
+                context,
+                payloadIntents,
+                /*initialIntents=*/ null,
+                /*rList=*/ null,
+                /*filterLastUsed=*/ false,
+                resolverListController,
+                userHandle,
+                targetIntent,
+                resolverListCommunicator,
+                /*initialIntentsUserSpace=*/ userHandle,
+                targetDataLoader,
+                backgroundExecutor,
+                immediateExecutor,
+            )
+
+        // Trigger first rebuild request
+        testSubject.getAppTargetLoader().rebuildList(/* doPostProcessing= */ true)
+
+        // Update controller to return targetsSecond for the subsequent rebuild call
+        whenever(
+                resolverListController.getResolversForIntentAsUser(
+                    eq(true),
+                    eq(payloadIntents),
+                    eq(userHandle),
+                )
+            )
+            .thenReturn(ArrayList(targetsSecond))
+
+        // Trigger second rebuild request before backgroundExecutor completes the first request
+        testSubject.getAppTargetLoader().rebuildList(/* doPostProcessing= */ true)
+
+        // Run all pending background sorting tasks
+        backgroundExecutor.runUntilIdle()
+
+        // Verify that only the second rebuild request result is presented in the display list
+        assertThat(testSubject.count).isEqualTo(2)
+        assertThat(testSubject.getDisplayResolveInfo(0).resolveInfo.activityInfo.packageName)
+            .isEqualTo(PKG_NAME_THREE)
+        assertThat(testSubject.getDisplayResolveInfo(1).resolveInfo.activityInfo.packageName)
+            .isEqualTo(PKG_NAME)
+    }
+
     private fun createResolvedComponents(
         vararg components: ComponentName
     ): List<ResolvedComponentInfo> {

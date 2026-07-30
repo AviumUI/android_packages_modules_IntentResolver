@@ -44,6 +44,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 /**
@@ -67,6 +68,7 @@ public class AppPredictionServiceResolverComparator extends AbstractResolverComp
     // TODO: responsibility for this fallback behavior can live outside of the AppPrediction client.
     private ResolverRankerServiceResolverComparator mResolverRankerService;
     private AppPredictionServiceComparatorModel mComparatorModel;
+    private final Executor mBgExecutor;
 
     public AppPredictionServiceResolverComparator(
             Context context,
@@ -75,7 +77,8 @@ public class AppPredictionServiceResolverComparator extends AbstractResolverComp
             AppPredictor appPredictor,
             UserHandle user,
             EventLog eventLog,
-            @Nullable ComponentName promoteToFirst) {
+            @Nullable ComponentName promoteToFirst,
+            Executor bgExecutor) {
         super(context, intent, Lists.newArrayList(user), promoteToFirst);
         mContext = context;
         mIntent = intent;
@@ -84,6 +87,7 @@ public class AppPredictionServiceResolverComparator extends AbstractResolverComp
         mReferrerPackage = referrerPackage;
         setEventLog(eventLog);
         mComparatorModel = buildUpdatedModel();
+        mBgExecutor = bgExecutor;
     }
 
     @Override
@@ -110,7 +114,7 @@ public class AppPredictionServiceResolverComparator extends AbstractResolverComp
         try {
             mAppPredictor.sortTargets(
                     appTargets,
-                    Executors.newSingleThreadExecutor(),
+                    mBgExecutor,
                     new ScopedAppTargetListCallback(
                             mContext,
                             sortedAppTargets -> {
