@@ -28,6 +28,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.TypedValue;
@@ -41,7 +42,6 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
-import android.view.animation.AnimationUtils;
 import android.widget.EdgeEffect;
 import android.widget.FrameLayout;
 import android.widget.OverScroller;
@@ -1792,7 +1792,8 @@ public class NestedScrollView extends FrameLayout implements NestedScrollingPare
             // Nothing to do.
             return;
         }
-        long duration = AnimationUtils.currentAnimationTimeMillis() - mLastScroll;
+        long now = SystemClock.uptimeMillis();
+        long duration = now - mLastScroll;
         if (duration > ANIMATED_SCROLL_GAP) {
             View child = getChildAt(0);
             LayoutParams lp = (LayoutParams) child.getLayoutParams();
@@ -1809,7 +1810,7 @@ public class NestedScrollView extends FrameLayout implements NestedScrollingPare
             }
             scrollBy(dx, dy);
         }
-        mLastScroll = AnimationUtils.currentAnimationTimeMillis();
+        mLastScroll = now;
     }
 
     /**
