@@ -16,6 +16,7 @@
 package com.android.intentresolver.logging
 
 import com.android.internal.util.FrameworkStatsLog
+import javax.inject.Inject
 
 /** A documenting annotation for FrameworkStatsLog methods and their associated UiEvents. */
 internal annotation class ForUiEvent(vararg val uiEventId: Int)
@@ -79,3 +80,5 @@ interface FrameworkStatsLogger {
         )
     }
 }
+
+class FrameworkStatsLoggerImpl @Inject constructor() : FrameworkStatsLogger
