@@ -17,8 +17,6 @@
 package com.android.intentresolver.chooser;
 
 
-import static android.security.Flags.preventIntentRedirect;
-
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.prediction.AppTarget;
@@ -463,7 +461,6 @@ public interface TargetInfo {
      * @param intent the intent's creatorToken needs to up refreshed.
      */
     static void refreshIntentCreatorToken(Intent intent) {
-        if (!preventIntentRedirect()) return;
         try {
             intent.setCreatorToken(ActivityManager.getService().refreshIntentCreatorToken(
                     intent.cloneForCreatorToken()));
