@@ -58,7 +58,7 @@ class CursorReadSizeTest {
     fun testCorrectSizeValues() = runTest {
         val cursor =
             MatrixCursor(arrayOf(HEIGHT, WIDTH)).apply {
-                addRow(arrayOf("100", 0))
+                addRow(arrayOf<Any?>("100", 0))
                 addRow(arrayOf("100", "50"))
             }
 
