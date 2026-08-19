@@ -18,8 +18,8 @@ package com.android.intentresolver.ui.viewmodel
 
 import android.os.Bundle
 import android.os.UserHandle
-import com.android.intentresolver.ResolverActivity.PROFILE_PERSONAL
-import com.android.intentresolver.ResolverActivity.PROFILE_WORK
+import com.android.intentresolver.profiles.MultiProfilePagerAdapter.PROFILE_PERSONAL
+import com.android.intentresolver.profiles.MultiProfilePagerAdapter.PROFILE_WORK
 import com.android.intentresolver.shared.model.ActivityModel
 import com.android.intentresolver.shared.model.Profile
 import com.android.intentresolver.ui.model.ResolverRequest
@@ -52,8 +52,8 @@ private fun Validation.checkSelectedProfile(): Profile.Type? {
             error(
                 EXTRA_SELECTED_PROFILE +
                     " has invalid value ($selected)." +
-                    " Must be either ResolverActivity.PROFILE_PERSONAL ($PROFILE_PERSONAL)" +
-                    " or ResolverActivity.PROFILE_WORK ($PROFILE_WORK)."
+                    " Must be either PROFILE_PERSONAL ($PROFILE_PERSONAL)" +
+                    " or PROFILE_WORK ($PROFILE_WORK)."
             )
     }
 }

@@ -24,7 +24,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.UserHandle
 import androidx.test.platform.app.InstrumentationRegistry
-import com.android.intentresolver.ResolverActivity
 import com.android.intentresolver.ResolverDataProvider
 import com.android.intentresolver.createShortcutInfo
 import com.google.common.truth.Truth.assertThat
@@ -421,7 +420,7 @@ class ImmutableTargetInfoTest {
         val activityStarter = TestActivityStarter()
 
         val info = ImmutableTargetInfo.newBuilder().setActivityStarter(activityStarter).build()
-        val activity: ResolverActivity = mock()
+        val activity: Activity = mock()
         val options = Bundle()
         options.putInt("TEST_KEY", 1)
 

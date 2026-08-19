@@ -41,7 +41,6 @@ import androidx.annotation.Nullable;
 
 import com.android.intentresolver.ChooserListAdapter;
 import com.android.intentresolver.ChooserRefinementManager;
-import com.android.intentresolver.ResolverActivity;
 
 import java.util.ArrayList;
 import java.util.List;
