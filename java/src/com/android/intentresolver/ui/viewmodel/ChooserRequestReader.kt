@@ -41,6 +41,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.IBinder
 import android.service.chooser.ChooserAction
+import android.service.chooser.ChooserSession.EXTRA_CHOOSER_SESSION
 import android.service.chooser.ChooserTarget
 import android.service.chooser.IChooserControllerCallback
 import com.android.intentresolver.ChooserActivity
@@ -60,8 +61,6 @@ import com.android.intentresolver.validation.validateFrom
 
 private const val MAX_CHOOSER_ACTIONS = 5
 private const val MAX_INITIAL_INTENTS = 2
-private const val EXTRA_CHOOSER_INTERACTIVE_CALLBACK =
-    "com.android.extra.EXTRA_CHOOSER_INTERACTIVE_CALLBACK"
 
 internal fun Intent.maybeAddSendActionFlags() =
     ifMatch(Intent::hasSendAction) {
@@ -152,7 +151,7 @@ fun readChooserRequest(
         val metadataText = optional(value<CharSequence>(EXTRA_METADATA_TEXT))
 
         val interactiveSessionCallback =
-            optional(value<IBinder>(EXTRA_CHOOSER_INTERACTIVE_CALLBACK))?.let {
+            optional(value<IBinder>(EXTRA_CHOOSER_SESSION))?.let {
                 IChooserControllerCallback.Stub.asInterface(it)
             }
 

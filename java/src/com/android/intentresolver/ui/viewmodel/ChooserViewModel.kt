@@ -71,7 +71,7 @@ constructor(
     val imageLoader: ImageLoader,
     private val interactiveSessionInteractorLazy: Lazy<InteractiveSessionInteractor>,
     private val selectionRepository: Lazy<ChooserSelectionRepository>,
-    val tapShareController: ITapShareController,
+    private val lazyTapShareController: Lazy<ITapShareController>,
 ) : ViewModel() {
 
     /** Parcelable-only references provided from the creating Activity */
@@ -84,6 +84,9 @@ constructor(
         viewModelScope.launch(bgDispatcher) { fetchPreviewsInteractor.get().activate() }
         shareouselViewModelProvider.get()
     }
+
+    val tapShareController: ITapShareController
+        get() = lazyTapShareController.get()
 
     /* Whether include link checkbox is checked */
     var isTextIncluded: Boolean

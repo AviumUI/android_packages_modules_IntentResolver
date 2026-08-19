@@ -17,8 +17,11 @@
 package com.android.intentresolver
 
 import android.app.Activity
+import android.os.IBinder
 import android.os.UserHandle
 import android.provider.Settings
+import android.service.chooser.ChooserSession.EXTRA_CHOOSER_SESSION
+import android.service.chooser.IChooserControllerCallback
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.viewModels
@@ -34,6 +37,7 @@ import com.android.intentresolver.contentpreview.payloadtoggle.data.repository.P
 import com.android.intentresolver.data.model.ChooserRequest
 import com.android.intentresolver.platform.GlobalSettings
 import com.android.intentresolver.ui.viewmodel.ChooserViewModel
+import com.android.intentresolver.validation.Importance
 import com.android.intentresolver.validation.Invalid
 import com.android.intentresolver.validation.Valid
 import com.android.intentresolver.validation.log
@@ -51,6 +55,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.android.intentresolver.validation.types.value
 
 private const val TAG: String = "ChooserHelper"
 
@@ -134,18 +139,24 @@ constructor(
         if (callerUid < 0 || UserHandle.isIsolated(callerUid)) {
             Log.e(TAG, "Can't start a chooser from uid $callerUid")
             activity.finish()
+            maybeCloseChooserSession()
             return
         }
 
         if (globalSettings.getBooleanOrNull(Settings.Global.SECURE_FRP_MODE) == true) {
             Log.e(TAG, "Sharing disabled due to active FRP lock.")
             activity.finish()
+            maybeCloseChooserSession()
             return
         }
 
         when (val request = viewModel.initialRequest) {
             is Valid -> initializeActivity(request)
-            is Invalid -> reportErrorsAndFinish(request)
+            is Invalid -> {
+                reportErrorsAndFinish(request)
+                maybeCloseChooserSession()
+                return
+            }
         }
 
         activity.lifecycleScope.launch {
@@ -237,6 +248,20 @@ constructor(
     private fun reportErrorsAndFinish(request: Invalid<ChooserRequest>) {
         request.errors.forEach { it.log(TAG) }
         activity.finish()
+    }
+
+    private fun maybeCloseChooserSession() {
+        runCatching {
+            // Get an interactive session callback from the intent in case ChooserRequest is
+            // invalid.
+            activity.intent.extras?.let { extras ->
+                val result = value<IBinder>(EXTRA_CHOOSER_SESSION)
+                    .validate(extras::get, Importance.WARNING)
+                if (result is Valid<IBinder>) {
+                    IChooserControllerCallback.Stub.asInterface(result.value).onClosed()
+                }
+            }
+        }
     }
 
     private fun initializeActivity(request: Valid<ChooserRequest>) {
