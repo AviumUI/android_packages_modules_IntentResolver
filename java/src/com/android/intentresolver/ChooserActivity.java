@@ -42,6 +42,8 @@ import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
 import android.app.VoiceInteractor;
+import android.app.VoiceInteractor.PickOptionRequest;
+import android.app.VoiceInteractor.Prompt;
 import android.app.WindowConfiguration;
 import android.app.admin.DevicePolicyEventLogger;
 import android.app.prediction.AppPredictor;
@@ -160,7 +162,6 @@ import com.android.internal.util.LatencyTracker;
 
 import com.google.common.collect.ImmutableList;
 
-import dagger.Lazy;
 import dagger.hilt.android.AndroidEntryPoint;
 
 import kotlinx.coroutines.CoroutineDispatcher;
@@ -177,7 +178,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
@@ -238,7 +238,7 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
     /** See {@link #setRetainInOnStop}. */
     private boolean mRetainInOnStop;
     protected Insets mSystemWindowInsets = null;
-    private ResolverActivity.PickTargetOptionRequest mPickOptionRequest;
+    private PickTargetOptionRequest mPickOptionRequest;
 
     @Nullable
     private OnSwitchOnWorkSelectedListener mOnSwitchOnWorkSelectedListener;
@@ -1415,9 +1415,46 @@ public class ChooserActivity extends Hilt_ChooserActivity implements
             options[i] = optionForChooserTarget(target, i);
         }
 
-        mPickOptionRequest = new ResolverActivity.PickTargetOptionRequest(
+        mPickOptionRequest = new PickTargetOptionRequest(
                 new VoiceInteractor.Prompt(getTitle()), options, null);
         getVoiceInteractor().submitRequest(mPickOptionRequest);
+    }
+
+    private static final class PickTargetOptionRequest extends PickOptionRequest {
+        PickTargetOptionRequest(@Nullable Prompt prompt, Option[] options,
+                @Nullable Bundle extras) {
+            super(prompt, options, extras);
+        }
+
+        @Override
+        public void onCancel() {
+            super.onCancel();
+            final ChooserActivity ca = (ChooserActivity) getActivity();
+            if (ca != null) {
+                ca.mPickOptionRequest = null;
+                ca.finish();
+            }
+        }
+
+        @Override
+        public void onPickOptionResult(boolean finished, Option[] selections, Bundle result) {
+            super.onPickOptionResult(finished, selections, result);
+            if (selections.length != 1) {
+                // TODO In a better world we would filter the UI presented here and let the
+                // user refine. Maybe later.
+                return;
+            }
+
+            final ChooserActivity ca = (ChooserActivity) getActivity();
+            if (ca != null) {
+                final TargetInfo ti = ca.mChooserMultiProfilePagerAdapter.getActiveListAdapter()
+                        .getItem(selections[0].getIndex());
+                if (ca.onTargetSelected(ti)) {
+                    ca.mPickOptionRequest = null;
+                    ca.finish();
+                }
+            }
+        }
     }
 
     /**
