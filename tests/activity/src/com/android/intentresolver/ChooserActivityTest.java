@@ -3541,6 +3541,64 @@ public class ChooserActivityTest {
         onView(withText("activity_name1")).check(matches(isDisplayed()));
     }
 
+    @Test
+    public void invalidIntentWithChooserSession_notifiesOnClosedAndFinishes() throws Exception {
+        CountDownLatch closedLatch = new CountDownLatch(1);
+        IChooserControllerCallback sessionCallback = new IChooserControllerCallback.Stub() {
+            @Override
+            public void registerChooserController(IChooserController updater) {}
+
+            @Override
+            public void onBoundsChanged(Rect bounds, Rect defaultBounds) {}
+
+            @Override
+            public void onClosed() {
+                closedLatch.countDown();
+            }
+        };
+
+        Intent invalidChooserIntent = new Intent(Intent.ACTION_CHOOSER);
+        Bundle binderExtra = new Bundle();
+        binderExtra.putBinder(ChooserSession.EXTRA_CHOOSER_SESSION, sessionCallback.asBinder());
+        invalidChooserIntent.putExtras(binderExtra);
+
+        ChooserWrapperActivity activity = mActivityRule.launchActivity(invalidChooserIntent);
+        waitForIdle();
+
+        assertTrue(closedLatch.await(DEFAULT_TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        assertTrue(activity.isFinishing());
+    }
+
+    @Test
+    public void frpLockedWithChooserSession_notifiesOnClosedAndFinishes() throws Exception {
+        mGlobalSettings.putBoolean(Settings.Global.SECURE_FRP_MODE, true);
+        CountDownLatch closedLatch = new CountDownLatch(1);
+        IChooserControllerCallback sessionCallback = new IChooserControllerCallback.Stub() {
+            @Override
+            public void registerChooserController(IChooserController updater) {}
+
+            @Override
+            public void onBoundsChanged(Rect bounds, Rect defaultBounds) {}
+
+            @Override
+            public void onClosed() {
+                closedLatch.countDown();
+            }
+        };
+
+        Intent sendIntent = createSendTextIntent();
+        Intent chooserIntent = Intent.createChooser(sendIntent, "chooser test");
+        Bundle binderExtra = new Bundle();
+        binderExtra.putBinder(ChooserSession.EXTRA_CHOOSER_SESSION, sessionCallback.asBinder());
+        chooserIntent.putExtras(binderExtra);
+
+        ChooserWrapperActivity activity = mActivityRule.launchActivity(chooserIntent);
+        waitForIdle();
+
+        assertTrue(closedLatch.await(DEFAULT_TIMEOUT_MS, TimeUnit.MILLISECONDS));
+        assertTrue(activity.isFinishing());
+    }
+
     private SparseArray<Pair<ShortcutLoader, Consumer<ShortcutLoader.Result>>>
             createShortcutLoaderFactory() {
         SparseArray<Pair<ShortcutLoader, Consumer<ShortcutLoader.Result>>> shortcutLoaders =
