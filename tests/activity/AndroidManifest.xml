@@ -26,7 +26,6 @@
             android:label="IntentResolver Tests">
         <uses-library android:name="android.test.runner" />
         <activity android:name="com.android.intentresolver.ChooserWrapperActivity" />
-        <activity android:name="com.android.intentresolver.ResolverWrapperActivity" />
 
         <provider
             android:authorities="com.android.intentresolver.tests"

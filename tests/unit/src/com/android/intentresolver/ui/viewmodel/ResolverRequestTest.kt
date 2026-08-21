@@ -21,7 +21,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.UserHandle
 import androidx.core.net.toUri
-import com.android.intentresolver.ResolverActivity.PROFILE_WORK
+import com.android.intentresolver.profiles.MultiProfilePagerAdapter.PROFILE_WORK
 import com.android.intentresolver.shared.model.ActivityModel
 import com.android.intentresolver.shared.model.Profile.Type.WORK
 import com.android.intentresolver.ui.model.ResolverRequest
