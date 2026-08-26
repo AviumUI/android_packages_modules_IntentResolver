@@ -27,7 +27,7 @@ import android.view.LayoutInflater
 import com.android.intentresolver.ResolverDataProvider.createActivityInfo
 import com.android.intentresolver.ResolverListAdapter.ResolverListCommunicator
 import com.android.intentresolver.icons.TargetDataLoader
-import com.android.intentresolver.util.TestExecutor
+import com.android.intentresolver.util.concurrent.TestExecutor
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test

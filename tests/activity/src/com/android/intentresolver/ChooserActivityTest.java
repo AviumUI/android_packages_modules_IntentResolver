@@ -36,6 +36,8 @@ import static com.android.intentresolver.ChooserListAdapter.CALLER_TARGET_SCORE_
 import static com.android.intentresolver.ChooserListAdapter.SHORTCUT_TARGET_SCORE_BOOST;
 import static com.android.intentresolver.MatcherUtils.first;
 import static com.android.intentresolver.TestUtils.createSendImageIntent;
+import static com.android.intentresolver.TestUtils.createSendTextIntent;
+import static com.android.intentresolver.TestUtils.createSendTextIntentWithPreview;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -3163,14 +3165,6 @@ public class ChooserActivityTest {
         return ri;
     }
 
-    private Intent createSendTextIntent() {
-        Intent sendIntent = new Intent();
-        sendIntent.setAction(Intent.ACTION_SEND);
-        sendIntent.putExtra(Intent.EXTRA_TEXT, "testing intent sending");
-        sendIntent.setType("text/plain");
-        return sendIntent;
-    }
-
     private Uri createTestContentProviderUri(
             @Nullable String mimeType, @Nullable String streamType) {
         return createTestContentProviderUri(mimeType, streamType, 0);
@@ -3183,19 +3177,6 @@ public class ChooserActivityTest {
                 mimeType,
                 streamType == null ? new String[0] : new String[] { streamType },
                 streamTypeTimeout);
-    }
-
-    private Intent createSendTextIntentWithPreview(String title, Uri imageThumbnail) {
-        Intent sendIntent = new Intent();
-        sendIntent.setAction(Intent.ACTION_SEND);
-        sendIntent.putExtra(Intent.EXTRA_TEXT, "testing intent sending");
-        sendIntent.putExtra(Intent.EXTRA_TITLE, title);
-        if (imageThumbnail != null) {
-            ClipData.Item clipItem = new ClipData.Item(imageThumbnail);
-            sendIntent.setClipData(new ClipData("Clip Label", new String[]{"image/png"}, clipItem));
-        }
-
-        return sendIntent;
     }
 
     private Intent createSendUriIntentWithPreview(ArrayList<Uri> uris) {
