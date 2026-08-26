@@ -27,6 +27,7 @@ import android.content.Intent.EXTRA_INTENT
 import android.content.Intent.EXTRA_REFERRER
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.EXTRA_TITLE
+import android.content.Intent.URI_INTENT_SCHEME
 import android.net.Uri
 import android.os.Bundle
 import android.os.IBinder
@@ -40,6 +41,7 @@ import com.android.intentresolver.validation.Importance
 import com.android.intentresolver.validation.Invalid
 import com.android.intentresolver.validation.NoValue
 import com.android.intentresolver.validation.Valid
+import com.android.intentresolver.validation.ValueIsWrongType
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -330,5 +332,23 @@ class ChooserRequestTest {
         assertThat(result).isInstanceOf(Valid::class.java)
         val request = (result as Valid<ChooserRequest>).value
         assertThat(request.interactiveSessionCallback).isNull()
+    }
+
+    @Test
+    fun testRequest_extraIntentAsUri_isInvalid() {
+        val uri = Intent(ACTION_SEND).toUri(URI_INTENT_SCHEME).toUri()
+        val model =
+            createActivityModel(targetIntent = null).apply { intent.putExtra(EXTRA_INTENT, uri) }
+
+        val result = readChooserRequest(model)
+
+        assertThat(result).isInstanceOf(Invalid::class.java)
+        assertThat(
+                (result as Invalid<ChooserRequest>)
+                    .errors
+                    .filterIsInstance<ValueIsWrongType>()
+                    .filter { it.key == EXTRA_INTENT }
+            )
+            .isNotEmpty()
     }
 }
