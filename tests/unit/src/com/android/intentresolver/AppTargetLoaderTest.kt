@@ -25,7 +25,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import com.android.intentresolver.ResolverDataProvider.createActivityInfo
 import com.android.intentresolver.chooser.DisplayResolveInfo
-import com.android.intentresolver.util.TestExecutor
+import com.android.intentresolver.util.concurrent.TestExecutor
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.mockito.kotlin.any

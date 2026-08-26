@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 The Android Open Source Project
+ * Copyright 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,28 +15,14 @@
  */
 
 @file:JvmName("TestUtils")
+@file:JvmMultifileClass
 
 package com.android.intentresolver
 
-import android.content.ClipData
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.net.Uri
-
-@JvmOverloads
-fun createSendImageIntent(imageThumbnail: Uri?, mimeType: String = "image/png") =
-    Intent().apply {
-        setAction(Intent.ACTION_SEND)
-        putExtra(Intent.EXTRA_STREAM, imageThumbnail)
-        setType(mimeType)
-        if (imageThumbnail != null) {
-            val clipItem = ClipData.Item(imageThumbnail)
-            clipData = ClipData("Clip Label", arrayOf<String>(mimeType), clipItem)
-        }
-    }
 
 fun createBitmap(width: Int, height: Int, bgColor: Int): Bitmap {
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
