@@ -33,13 +33,13 @@ interface EventLogModule {
 
     @Binds @ActivityRetainedScoped fun eventLog(value: EventLogImpl): EventLog
 
+    @Binds fun bindFrameworkLogger(impl: FrameworkStatsLoggerImpl): FrameworkStatsLogger
+
     companion object {
         @Provides
         fun instanceId(sequence: InstanceIdSequence): InstanceId = sequence.newInstanceId()
 
         @Provides fun uiEventLogger(): UiEventLogger = UiEventLoggerImpl()
-
-        @Provides fun frameworkLogger(): FrameworkStatsLogger = object : FrameworkStatsLogger {}
 
         @Provides fun metricsLogger(): MetricsLogger = MetricsLogger()
     }

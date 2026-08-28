@@ -10,6 +10,9 @@
     "postsubmit": [
         {
             "name": "IntentResolver-tests-integration"
+        },
+        {
+            "name": "IntentResolver-tests-image"
         }
     ]
 }
