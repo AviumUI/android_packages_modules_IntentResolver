@@ -82,7 +82,7 @@
     <string name="resolver_personal_tab_accessibility" msgid="4467784352232582574">"Visningen Personligt"</string>
     <string name="resolver_work_tab_accessibility" msgid="7581878836587799920">"Visningen Arbejde"</string>
     <string name="resolver_private_tab_accessibility" msgid="2513122834337197252">"Visningen Privat"</string>
-    <string name="resolver_cross_profile_blocked" msgid="3515194063758605377">"Blokeret af din it-administrator"</string>
+    <string name="resolver_cross_profile_blocked" msgid="3515194063758605377">"Blokeret af din IT-administrator"</string>
     <string name="resolver_cant_share_with_work_apps_explanation" msgid="2984105853145456723">"Dette indhold kan ikke deles med arbejdsapps"</string>
     <string name="resolver_cant_access_work_apps_explanation" msgid="1463093773348988122">"Dette indhold kan ikke åbnes med arbejdsapps"</string>
     <string name="resolver_cant_share_with_personal_apps_explanation" msgid="6406971348929464569">"Dette indhold kan ikke deles med personlige apps"</string>
