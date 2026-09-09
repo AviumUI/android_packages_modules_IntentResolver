@@ -413,24 +413,18 @@ public class ChooserListAdapter extends ResolverListAdapter implements ChooserLi
                     Objects.requireNonNullElse(rInfo == null ? null : rInfo.getDisplayLabel(), "");
             String contentDescription =
                     String.join(" ", info.getDisplayLabel(), extendedInfo, appName);
-            if (info.isPinned()) {
-                contentDescription = String.join(
-                    ". ",
-                    contentDescription,
-                    mContext.getResources().getString(R.string.pinned));
-            }
             updateContentDescription(holder, contentDescription);
+            if (info.isPinned()) {
+                holder.itemView.setStateDescription(
+                        mContext.getResources().getString(R.string.pinned));
+            }
             if (!info.hasDisplayIcon()) {
                 loadDirectShareIcon((SelectableTargetInfo) info);
             }
         } else if (info.isDisplayResolveInfo()) {
             if (info.isPinned()) {
-                updateContentDescription(
-                        holder,
-                        String.join(
-                                ". ",
-                                info.getDisplayLabel(),
-                                mContext.getResources().getString(R.string.pinned)));
+                holder.itemView.setStateDescription(
+                        mContext.getResources().getString(R.string.pinned));
             }
             DisplayResolveInfo dri = (DisplayResolveInfo) info;
             if (!dri.hasDisplayIcon()) {

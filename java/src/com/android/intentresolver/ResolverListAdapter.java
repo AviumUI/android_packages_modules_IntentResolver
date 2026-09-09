@@ -582,6 +582,7 @@ public class ResolverListAdapter extends BaseAdapter implements ResolverListAdap
             text2.setText("");
 
             itemView.setContentDescription(null);
+            itemView.setStateDescription(null);
             itemView.setBackground(defaultItemViewBackground);
 
             icon.setImageDrawable(null);

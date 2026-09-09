@@ -155,7 +155,8 @@ class ChooserListAdapterTest {
         val targetInfo = createSelectableTargetInfo(true)
         testSubject.onBindView(view, targetInfo, 0)
 
-        assertThat(view.contentDescription).isEqualTo("$targetLabel  $appLabel. Pinned")
+        assertThat(view.contentDescription).isEqualTo("$targetLabel  $appLabel")
+        assertThat(view.stateDescription).isEqualTo("Pinned")
     }
 
     @Test
@@ -166,7 +167,7 @@ class ChooserListAdapterTest {
         val targetInfo = createDisplayResolveInfo(isPinned = true)
         testSubject.onBindView(view, targetInfo, 0)
 
-        assertThat(view.contentDescription).isEqualTo("$appLabel. Pinned")
+        assertThat(view.stateDescription).isEqualTo("Pinned")
     }
 
     private fun createSelectableTargetInfo(isPinned: Boolean = false): TargetInfo {
