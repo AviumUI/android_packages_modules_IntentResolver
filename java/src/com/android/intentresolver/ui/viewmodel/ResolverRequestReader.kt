@@ -20,6 +20,7 @@ import android.os.Bundle
 import android.os.UserHandle
 import com.android.intentresolver.ResolverActivity.PROFILE_PERSONAL
 import com.android.intentresolver.ResolverActivity.PROFILE_WORK
+import com.android.intentresolver.ResolverActivity.PROFILE_PRIVATE
 import com.android.intentresolver.shared.model.ActivityModel
 import com.android.intentresolver.shared.model.Profile
 import com.android.intentresolver.ui.model.ResolverRequest
@@ -48,12 +49,14 @@ private fun Validation.checkSelectedProfile(): Profile.Type? {
         null -> null
         PROFILE_PERSONAL -> Profile.Type.PERSONAL
         PROFILE_WORK -> Profile.Type.WORK
+        PROFILE_PRIVATE -> Profile.Type.PRIVATE
         else ->
             error(
                 EXTRA_SELECTED_PROFILE +
                     " has invalid value ($selected)." +
                     " Must be either ResolverActivity.PROFILE_PERSONAL ($PROFILE_PERSONAL)" +
-                    " or ResolverActivity.PROFILE_WORK ($PROFILE_WORK)."
+                    " or ResolverActivity.PROFILE_WORK ($PROFILE_WORK)" +
+                    " or ResolverActivity.PROFILE_PRIVATE ($PROFILE_PRIVATE)."
             )
     }
 }

@@ -272,6 +272,8 @@
     <string name="resolver_work_tab_accessibility">Work view</string>
     <!-- Accessibility label for the private tab button. [CHAR LIMIT=NONE] -->
     <string name="resolver_private_tab_accessibility">Private view</string>
+    <string name="resolver_clone_tab">Clone</string>
+    <string name="resolver_clone_tab_accessibility">Clone view</string>
 
     <!-- Title of a screen. This text lets the user know that their IT admin doesn't allow them to share this content across profiles. [CHAR LIMIT=NONE] -->
     <string name="resolver_cross_profile_blocked">Blocked by your IT admin</string>

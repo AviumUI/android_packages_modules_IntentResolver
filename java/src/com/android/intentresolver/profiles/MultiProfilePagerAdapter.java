@@ -64,6 +64,8 @@ public class MultiProfilePagerAdapter<
 
     public static final int PROFILE_PERSONAL = Profile.Type.PERSONAL.ordinal();
     public static final int PROFILE_WORK = Profile.Type.WORK.ordinal();
+    public static final int PROFILE_PRIVATE = Profile.Type.PRIVATE.ordinal();
+    public static final int PROFILE_CLONE = 3;
 
     // Removed, must be constants. This is only used for linting anyway.
     // @IntDef({PROFILE_PERSONAL, PROFILE_WORK})
@@ -184,7 +186,7 @@ public class MultiProfilePagerAdapter<
             // don't want to make modifications to the list adapter, maybe we could at least specify
             // it in our per-page configuration data that we use to build our tabs/pages, and then
             // maintain the relevant bookkeeping in our own ProfileDescriptor?
-            return PROFILE_PERSONAL;
+            return hasPageForProfile(PROFILE_CLONE) ? PROFILE_CLONE : PROFILE_PERSONAL;
         }
         for (int i = 0; i < mItems.size(); ++i) {
             ListAdapterT listAdapter = getListAdapterForPageNumber(i);
@@ -468,6 +470,22 @@ public class MultiProfilePagerAdapter<
             return null;
         }
         return getListAdapterForPageNumber(getPageNumberForProfile(PROFILE_WORK));
+    }
+
+    @Nullable
+    public final ListAdapterT getPrivateListAdapter() {
+        if (!hasPageForProfile(PROFILE_PRIVATE)) {
+            return null;
+        }
+        return getListAdapterForPageNumber(getPageNumberForProfile(PROFILE_PRIVATE));
+    }
+
+    @Nullable
+    public final ListAdapterT getCloneListAdapter() {
+        if (!hasPageForProfile(PROFILE_CLONE)) {
+            return null;
+        }
+        return getListAdapterForPageNumber(getPageNumberForProfile(PROFILE_CLONE));
     }
 
     public final SinglePageAdapterT getCurrentRootAdapter() {

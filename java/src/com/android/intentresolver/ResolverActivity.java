@@ -183,14 +183,20 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
 
     protected static final String TAB_TAG_PERSONAL = "personal";
     protected static final String TAB_TAG_WORK = "work";
+    protected static final String TAB_TAG_PRIVATE = "private";
+    protected static final String TAB_TAG_CLONE = "clone";
 
     private PackageMonitor mPersonalPackageMonitor;
     private PackageMonitor mWorkPackageMonitor;
+    private PackageMonitor mPrivatePackageMonitor;
+    private PackageMonitor mClonePackageMonitor;
 
     protected ResolverMultiProfilePagerAdapter mMultiProfilePagerAdapter;
 
     public static final int PROFILE_PERSONAL = MultiProfilePagerAdapter.PROFILE_PERSONAL;
     public static final int PROFILE_WORK = MultiProfilePagerAdapter.PROFILE_WORK;
+    public static final int PROFILE_PRIVATE = MultiProfilePagerAdapter.PROFILE_PRIVATE;
+    public static final int PROFILE_CLONE = MultiProfilePagerAdapter.PROFILE_CLONE;
 
     private UserHandle mHeaderCreatorUser;
 
@@ -252,6 +258,12 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
             if (mWorkPackageMonitor != null) {
                 mWorkPackageMonitor.unregister();
             }
+            if (mPrivatePackageMonitor != null) {
+                mPrivatePackageMonitor.unregister();
+            }
+            if (mClonePackageMonitor != null) {
+                mClonePackageMonitor.unregister();
+            }
             mRegistered = false;
         }
         final Intent intent = getIntent();
@@ -299,6 +311,28 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                         mProfiles.getWorkHandle(),
                         false);
             }
+            if (mProfiles.getPrivateProfilePresent()) {
+                if (mPrivatePackageMonitor == null) {
+                    mPrivatePackageMonitor = createPackageMonitor(
+                            mMultiProfilePagerAdapter.getPrivateListAdapter());
+                }
+                mPrivatePackageMonitor.register(
+                        this,
+                        getMainLooper(),
+                        mProfiles.getPrivateHandle(),
+                        false);
+            }
+            if (mProfiles.getCloneUserPresent()) {
+                if (mClonePackageMonitor == null) {
+                    mClonePackageMonitor = createPackageMonitor(
+                            mMultiProfilePagerAdapter.getCloneListAdapter());
+                }
+                mClonePackageMonitor.register(
+                        this,
+                        getMainLooper(),
+                        mProfiles.getCloneHandle(),
+                        false);
+            }
             mRegistered = true;
         }
         mMultiProfilePagerAdapter.getActiveListAdapter().handlePackagesChanged();
@@ -343,7 +377,9 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         // different "last chosen" activities in the different profiles, and PackageManager doesn't
         // provide any more information to help us select between them.
         boolean filterLastUsed = !isVoiceInteraction()
-                && !mProfiles.getWorkProfilePresent() && !mProfiles.getCloneUserPresent();
+                && !mProfiles.getWorkProfilePresent()
+                && !mProfiles.getPrivateProfilePresent()
+                && !mProfiles.getCloneUserPresent();
         mMultiProfilePagerAdapter = createMultiProfilePagerAdapter(
                 new Intent[0],
                 /* resolutionList = */ mRequest.getResolutionList(),
@@ -368,6 +404,26 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                     this,
                     getMainLooper(),
                     mProfiles.getWorkHandle(),
+                    false
+            );
+        }
+        if (mProfiles.getPrivateProfilePresent()) {
+            mPrivatePackageMonitor = createPackageMonitor(
+                    mMultiProfilePagerAdapter.getPrivateListAdapter());
+            mPrivatePackageMonitor.register(
+                    this,
+                    getMainLooper(),
+                    mProfiles.getPrivateHandle(),
+                    false
+            );
+        }
+        if (mProfiles.getCloneUserPresent()) {
+            mClonePackageMonitor = createPackageMonitor(
+                    mMultiProfilePagerAdapter.getCloneListAdapter());
+            mClonePackageMonitor.register(
+                    this,
+                    getMainLooper(),
+                    mProfiles.getCloneHandle(),
                     false
             );
         }
@@ -426,6 +482,14 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         if (mProfiles.getWorkProfilePresent()) {
             resolverMultiProfilePagerAdapter =
                     createResolverMultiProfilePagerAdapterForTwoProfiles(
+                            initialIntents, resolutionList, filterLastUsed);
+        } else if (mProfiles.getPrivateProfilePresent()) {
+            resolverMultiProfilePagerAdapter =
+                    createResolverMultiProfilePagerAdapterForPrivateProfile(
+                            initialIntents, resolutionList, filterLastUsed);
+        } else if (mProfiles.getCloneUserPresent()) {
+            resolverMultiProfilePagerAdapter =
+                    createResolverMultiProfilePagerAdapterForCloneProfile(
                             initialIntents, resolutionList, filterLastUsed);
         } else {
             resolverMultiProfilePagerAdapter = createResolverMultiProfilePagerAdapterForOneProfile(
@@ -969,7 +1033,95 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                 mProfiles.getCloneHandle());
     }
 
+    private ResolverMultiProfilePagerAdapter createResolverMultiProfilePagerAdapterForPrivateProfile(
+            Intent[] initialIntents,
+            List<ResolveInfo> resolutionList,
+            boolean filterLastUsed) {
+        UserHandle privateProfileUserHandle = mProfiles.getPrivateHandle();
+        int selectedProfile = getCurrentProfile();
+        if (getSelectedProfileExtra() != -1) {
+            selectedProfile = getSelectedProfileExtra();
+        }
+        ResolverListAdapter personalAdapter = createResolverListAdapter(
+                this, mRequest.getPayloadIntents(),
+                selectedProfile == PROFILE_PERSONAL ? initialIntents : null, resolutionList,
+                filterLastUsed && UserHandle.myUserId()
+                        == mProfiles.getPersonalHandle().getIdentifier(),
+                mProfiles.getPersonalHandle());
+        ResolverListAdapter privateAdapter = createResolverListAdapter(
+                this, mRequest.getPayloadIntents(),
+                selectedProfile == PROFILE_PRIVATE ? initialIntents : null,
+                resolutionList, false,
+                privateProfileUserHandle);
+        ImmutableList.Builder<TabConfig<ResolverListAdapter>> tabs = ImmutableList.builder();
+        tabs.add(
+                new TabConfig<>(PROFILE_PERSONAL,
+                        mDevicePolicyResources.getPersonalTabLabel(),
+                        mDevicePolicyResources.getPersonalTabAccessibilityLabel(),
+                        TAB_TAG_PERSONAL, personalAdapter),
+                new TabConfig<>(PROFILE_PRIVATE,
+                        mProfilePagerResources.profileTabLabel(Profile.Type.PRIVATE),
+                        mProfilePagerResources.profileTabAccessibilityLabel(Profile.Type.PRIVATE),
+                        TAB_TAG_PRIVATE, privateAdapter));
+        if (mProfiles.getCloneUserPresent()) {
+            ResolverListAdapter cloneAdapter = createResolverListAdapter(
+                    this, mRequest.getPayloadIntents(),
+                    selectedProfile == PROFILE_CLONE ? initialIntents : null,
+                    resolutionList, false, mProfiles.getCloneHandle());
+            tabs.add(new TabConfig<>(PROFILE_CLONE,
+                    getResources().getString(R.string.resolver_clone_tab),
+                    getResources().getString(R.string.resolver_clone_tab_accessibility),
+                    TAB_TAG_CLONE, cloneAdapter));
+        }
+        return new ResolverMultiProfilePagerAdapter(
+                this,
+                tabs.build(),
+                createEmptyStateProvider(null),
+                () -> false,
+                selectedProfile,
+                null,
+                mProfiles.getCloneHandle());
+    }
+
+    private ResolverMultiProfilePagerAdapter createResolverMultiProfilePagerAdapterForCloneProfile(
+            Intent[] initialIntents,
+            List<ResolveInfo> resolutionList,
+            boolean filterLastUsed) {
+        UserHandle cloneUserHandle = mProfiles.getCloneHandle();
+        int selectedProfile = getCurrentProfile();
+        if (getSelectedProfileExtra() != -1) {
+            selectedProfile = getSelectedProfileExtra();
+        }
+        ResolverListAdapter personalAdapter = createResolverListAdapter(
+                this, mRequest.getPayloadIntents(),
+                selectedProfile == PROFILE_PERSONAL ? initialIntents : null, resolutionList,
+                false, mProfiles.getPersonalHandle());
+        ResolverListAdapter cloneAdapter = createResolverListAdapter(
+                this, mRequest.getPayloadIntents(),
+                selectedProfile == PROFILE_CLONE ? initialIntents : null, resolutionList,
+                false, cloneUserHandle);
+        return new ResolverMultiProfilePagerAdapter(
+                this,
+                ImmutableList.of(
+                        new TabConfig<>(PROFILE_PERSONAL,
+                                mDevicePolicyResources.getPersonalTabLabel(),
+                                mDevicePolicyResources.getPersonalTabAccessibilityLabel(),
+                                TAB_TAG_PERSONAL, personalAdapter),
+                        new TabConfig<>(PROFILE_CLONE,
+                                getResources().getString(R.string.resolver_clone_tab),
+                                getResources().getString(R.string.resolver_clone_tab_accessibility),
+                                TAB_TAG_CLONE, cloneAdapter)),
+                createEmptyStateProvider(null),
+                () -> false,
+                selectedProfile,
+                null,
+                cloneUserHandle);
+    }
+
     private UserHandle getIntentUser() {
+        if (mRequest.getCallingUser() == null && mProfiles.isLaunchedAsCloneProfile()) {
+            return mProfiles.getCloneHandle();
+        }
         return Objects.requireNonNullElse(mRequest.getCallingUser(),
                 mProfiles.getTabOwnerUserHandleForLaunch());
     }
@@ -988,6 +1140,12 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                 selectedProfile = PROFILE_PERSONAL;
             } else if (mProfiles.getWorkHandle().equals(intentUser)) {
                 selectedProfile = PROFILE_WORK;
+            } else if (mProfiles.getPrivateHandle() != null
+                    && mProfiles.getPrivateHandle().equals(intentUser)) {
+                selectedProfile = PROFILE_PRIVATE;
+            } else if (mProfiles.getCloneHandle() != null
+                    && mProfiles.getCloneHandle().equals(intentUser)) {
+                selectedProfile = PROFILE_CLONE;
             }
         } else {
             int selectedProfileExtra = getSelectedProfileExtra();
@@ -1017,21 +1175,53 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
                         == workProfileUserHandle.getIdentifier()),
                 /* userHandle */ workProfileUserHandle
         );
+        ImmutableList.Builder<TabConfig<ResolverListAdapter>> tabs = ImmutableList.builder();
+        tabs.add(
+                new TabConfig<>(
+                        PROFILE_PERSONAL,
+                        mDevicePolicyResources.getPersonalTabLabel(),
+                        mDevicePolicyResources.getPersonalTabAccessibilityLabel(),
+                        TAB_TAG_PERSONAL,
+                        personalAdapter),
+                new TabConfig<>(
+                        PROFILE_WORK,
+                        mDevicePolicyResources.getWorkTabLabel(),
+                        mDevicePolicyResources.getWorkTabAccessibilityLabel(),
+                        TAB_TAG_WORK,
+                        workAdapter));
+        if (mProfiles.getPrivateProfilePresent()) {
+            ResolverListAdapter privateAdapter = createResolverListAdapter(
+                    this,
+                    mRequest.getPayloadIntents(),
+                    selectedProfile == PROFILE_PRIVATE ? initialIntents : null,
+                    resolutionList,
+                    false,
+                    mProfiles.getPrivateHandle());
+            tabs.add(new TabConfig<>(
+                    PROFILE_PRIVATE,
+                    mProfilePagerResources.profileTabLabel(Profile.Type.PRIVATE),
+                    mProfilePagerResources.profileTabAccessibilityLabel(Profile.Type.PRIVATE),
+                    TAB_TAG_PRIVATE,
+                    privateAdapter));
+        }
+        if (mProfiles.getCloneUserPresent()) {
+            ResolverListAdapter cloneAdapter = createResolverListAdapter(
+                    this,
+                    mRequest.getPayloadIntents(),
+                    selectedProfile == PROFILE_CLONE ? initialIntents : null,
+                    resolutionList,
+                    false,
+                    mProfiles.getCloneHandle());
+            tabs.add(new TabConfig<>(
+                    PROFILE_CLONE,
+                    getResources().getString(R.string.resolver_clone_tab),
+                    getResources().getString(R.string.resolver_clone_tab_accessibility),
+                    TAB_TAG_CLONE,
+                    cloneAdapter));
+        }
         return new ResolverMultiProfilePagerAdapter(
                 /* context */ this,
-                ImmutableList.of(
-                        new TabConfig<>(
-                                PROFILE_PERSONAL,
-                                mDevicePolicyResources.getPersonalTabLabel(),
-                                mDevicePolicyResources.getPersonalTabAccessibilityLabel(),
-                                TAB_TAG_PERSONAL,
-                                personalAdapter),
-                        new TabConfig<>(
-                                PROFILE_WORK,
-                                mDevicePolicyResources.getWorkTabLabel(),
-                                mDevicePolicyResources.getWorkTabAccessibilityLabel(),
-                                TAB_TAG_WORK,
-                                workAdapter)),
+                tabs.build(),
                 createEmptyStateProvider(workProfileUserHandle),
                 /* BooleanSupplier (QuietMode enabled) == !(available) */
                 () -> !(mProfiles.getWorkProfilePresent()
@@ -1054,14 +1244,25 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         switch (selected) {
             case PERSONAL: return PROFILE_PERSONAL;
             case WORK: return PROFILE_WORK;
+            case PRIVATE: return PROFILE_PRIVATE;
             default: return -1;
         }
     }
 
     protected final @ProfileType int getCurrentProfile() {
+        if (mProfiles.isLaunchedAsCloneProfile()) {
+            return PROFILE_CLONE;
+        }
         UserHandle launchUser = mProfiles.getTabOwnerUserHandleForLaunch();
         UserHandle personalUser = mProfiles.getPersonalHandle();
-        return launchUser.equals(personalUser) ? PROFILE_PERSONAL : PROFILE_WORK;
+        if (launchUser.equals(personalUser)) {
+            return PROFILE_PERSONAL;
+        }
+        if (mProfiles.getPrivateHandle() != null
+                && launchUser.equals(mProfiles.getPrivateHandle())) {
+            return PROFILE_PRIVATE;
+        }
+        return PROFILE_WORK;
     }
 
     private void updateIntentPickerPaddings() {
@@ -1301,7 +1502,8 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
         // isTabLoaded will be true here if the empty state screen is shown instead of the list.
         // To date, we really only care about "partially rebuilding" tabs for work and/or personal.
         boolean rebuildCompleted =
-                mMultiProfilePagerAdapter.rebuildTabs(mProfiles.getWorkProfilePresent());
+                mMultiProfilePagerAdapter.rebuildTabs(mProfiles.getWorkProfilePresent()
+                        || mProfiles.getPrivateProfilePresent());
 
         if (shouldUseMiniResolver()) {
             configureMiniResolverContent(targetDataLoader);
@@ -1402,6 +1604,12 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
             if (mWorkPackageMonitor != null) {
                 mWorkPackageMonitor.unregister();
             }
+            if (mPrivatePackageMonitor != null) {
+                mPrivatePackageMonitor.unregister();
+            }
+            if (mClonePackageMonitor != null) {
+                mClonePackageMonitor.unregister();
+            }
             mRegistered = false;
         }
         // If needed, show that intent is forwarded
@@ -1440,7 +1648,8 @@ public class ResolverActivity extends Hilt_ResolverActivity implements
 
         setupViewVisibilities();
 
-        if (mProfiles.getWorkProfilePresent()) {
+        if (mProfiles.getWorkProfilePresent() || mProfiles.getPrivateProfilePresent()
+                || mProfiles.getCloneUserPresent()) {
             setupProfileTabs();
         }
 
